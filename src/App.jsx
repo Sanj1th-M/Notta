@@ -114,7 +114,9 @@ export default function App() {
   }, [tree, syncTree]);
   const handleAddFolder = useCallback((folderId) => {
     const newFolder = { id: generateId(), type: "folder", name: "New Folder", expanded: true, children: [] };
-    void syncTree(addNodeToFolder(tree, folderId, newFolder));
+    const nextTree = addNodeToFolder(tree, folderId, newFolder);
+    if (!findNode(nextTree, newFolder.id)) return;
+    void syncTree(nextTree);
   }, [tree, syncTree]);
 
   const handleCreate = ({ type, name, target }) => {
@@ -132,17 +134,19 @@ export default function App() {
     const targetNode = findNode(tree, target);
     if (!targetNode || targetNode.type !== "folder") return;
 
-    const expandedTree = updateNode(tree, target, (node) => ({ ...node, expanded: true }));
-    const nextTree = addNodeToFolder(expandedTree, target, newNode);
+    const nextTree = addNodeToFolder(tree, target, newNode);
     if (!findNode(nextTree, newNode.id)) return;
 
     void syncTree(nextTree);
     if (type === "file") setSelectedId(newNode.id);
   };
 
-  const handleSave = useCallback((id, name, content) => (
-    syncTree(updateNode(tree, id, (node) => ({ ...node, name, content })))
-  ), [tree, syncTree]);
+  const handleSave = useCallback((id, name, content) => {
+    if (typeof content !== "string" || content.length > 1_000_000) {
+      return Promise.resolve(false);
+    }
+    return syncTree(updateNode(tree, id, (node) => ({ ...node, name, content })));
+  }, [tree, syncTree]);
 
   return (
     <div className="layout">
