@@ -7,15 +7,6 @@ import Icon from "./Icon";
 import { CustomSideMenu } from "./editor/CustomSideMenu";
 import GooeyLoader from "./GooeyLoader";
 
-function stripMatchingTitleHeading(markdown, title) {
-  const trimmedTitle = title.trim();
-  if (!markdown || !trimmedTitle) return markdown || "";
-
-  const escapedTitle = trimmedTitle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const leadingTitleHeading = new RegExp(`^\\s*#\\s+${escapedTitle}\\s*(?:\\r?\\n){1,2}`, "i");
-  return markdown.replace(leadingTitleHeading, "");
-}
-
 export default function Editor({ node, onSave, onToggleSidebar, theme }) {
   const [title, setTitle] = useState(node.name);
   const [isSaved, setIsSaved] = useState(true);
@@ -46,8 +37,7 @@ export default function Editor({ node, onSave, onToggleSidebar, theme }) {
         setLoadError(false);
         setSaveError(false);
 
-        const content = stripMatchingTitleHeading(node.content, node.name);
-        const blocks = await editor.tryParseMarkdownToBlocks(content);
+        const blocks = await editor.tryParseMarkdownToBlocks(node.content || "");
         if (isMounted && editorMountedRef.current) {
           editor.replaceBlocks(editor.document, blocks);
           setReady(true);
