@@ -95,7 +95,7 @@ describe("Editor — real component behavior", () => {
 
     rerender(<Editor {...props} node={makeNode({ name: "Renamed note" })} />);
 
-    expect(screen.getByPlaceholderText("Untitled note")).toHaveValue("Renamed note");
+    await waitFor(() => expect(screen.getByPlaceholderText("Untitled note")).toHaveValue("Renamed note"));
     expect(mocks.editor.replaceBlocks).toHaveBeenCalledTimes(1);
   });
 
