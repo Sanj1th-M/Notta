@@ -36,11 +36,6 @@ export default function Editor({ node, onSave, onToggleSidebar, theme }) {
         await new Promise((resolve) => setTimeout(resolve, 0));
         if (!isMounted) return;
 
-        setIsSaved(true);
-        setReady(false);
-        setLoadError(false);
-        setSaveError(false);
-
         const blocks = await editor.tryParseMarkdownToBlocks(node.content || "");
         if (isMounted && editorMountedRef.current) {
           editor.replaceBlocks(editor.document, blocks);
