@@ -11,11 +11,9 @@ const BLOCKNOTE_CONTENT_PREFIX = "nottaa:blocknote:v1:";
 
 export default function Editor({ node, onSave, onToggleSidebar, theme }) {
   const [titleState, setTitleState] = useState({ nodeId: node.id, nodeName: node.name, value: node.name });
-  useEffect(() => {
-    setTitleState({ nodeId: node.id, nodeName: node.name, value: node.name });
-  }, [node.id, node.name]);
-  const title = titleState.value;
-  const setTitle = (value) => setTitleState((current) => ({ ...current, value }));
+  const titleSynced = titleState.nodeId === node.id && titleState.nodeName === node.name;
+  const title = titleSynced ? titleState.value : node.name;
+  const setTitle = (value) => setTitleState({ nodeId: node.id, nodeName: node.name, value });
   const [isSaved, setIsSaved] = useState(true);
   const [ready, setReady] = useState(false);
   const [loadError, setLoadError] = useState(false);
