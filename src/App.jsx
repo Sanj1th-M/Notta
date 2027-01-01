@@ -9,6 +9,7 @@ import CreateModal from "./components/CreateModal";
 import Editor from "./components/Editor";
 import EmptyState from "./components/EmptyState";
 import SettingsModal from "./components/SettingsModal";
+import ConfirmDeleteModal from "./components/ConfirmDeleteModal";
 import ErrorBoundary from "./components/ErrorBoundary";
 
 const defaultTree = [
@@ -63,7 +64,8 @@ function saveLocalWorkspace(nextTree) {
 export default function App() {
   const [tree, setTree] = useState(() => loadLocalWorkspace() || defaultTree);
   const [selectedId, setSelectedId] = useState(null);
-  const [showModal, setShowModal] = useState(false);
+  const [createModal, setCreateModal] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [showSettingsModal, setShowSettingsModal] = useState(false);
@@ -104,20 +106,23 @@ export default function App() {
   const selectedNode = selectedId ? findNode(tree, selectedId) : null;
 
   const handleUpdate = useCallback((id, updater) => { void syncTree(updateNode(tree, id, updater)); }, [tree, syncTree]);
-  const handleDelete = useCallback((id) => { if (selectedId === id) setSelectedId(null); void syncTree(deleteNode(tree, id)); }, [selectedId, tree, syncTree]);
+  const handleDelete = useCallback((id) => {
+    const target = findNode(tree, id);
+    if (target) setDeleteTarget(target);
+  }, [tree]);
+  const handleConfirmDelete = useCallback(() => {
+    if (!deleteTarget) return;
+    const nextTree = deleteNode(tree, deleteTarget.id);
+    if (selectedId && !findNode(nextTree, selectedId)) setSelectedId(null);
+    setDeleteTarget(null);
+    void syncTree(nextTree);
+  }, [deleteTarget, selectedId, tree, syncTree]);
   const handleAddFile = useCallback((folderId) => {
-    const newFile = { id: generateId(), type: "file", name: "Untitled Note", content: "" };
-    const nextTree = addNodeToFolder(tree, folderId, newFile);
-    if (!findNode(nextTree, newFile.id)) return;
-    void syncTree(nextTree);
-    setSelectedId(newFile.id);
-  }, [tree, syncTree]);
+    setCreateModal({ type: "file", target: folderId, nameOnly: true });
+  }, []);
   const handleAddFolder = useCallback((folderId) => {
-    const newFolder = { id: generateId(), type: "folder", name: "New Folder", expanded: true, children: [] };
-    const nextTree = addNodeToFolder(tree, folderId, newFolder);
-    if (!findNode(nextTree, newFolder.id)) return;
-    void syncTree(nextTree);
-  }, [tree, syncTree]);
+    setCreateModal({ type: "folder", target: folderId, nameOnly: true });
+  }, []);
 
   const handleCreate = ({ type, name, target }) => {
     const safeName = sanitizeName(name);
@@ -176,7 +181,7 @@ export default function App() {
             )}
           </div>
           <div style={{ display: "flex", gap: "8px" }}>
-            <button onClick={() => setShowModal(true)} title="New item" className="icon-btn"><Icon name="plus" size={18} /></button>
+            <button onClick={() => setCreateModal({ type: "file", target: "root" })} title="New item" className="icon-btn"><Icon name="plus" size={18} /></button>
           </div>
         </div>
 
@@ -184,7 +189,7 @@ export default function App() {
           {tree.length === 0 && (
             <div className="tree-empty">
               <p>Workspace is empty.</p>
-              <button className="btn-text" onClick={() => setShowModal(true)}>Create something</button>
+              <button className="btn-text" onClick={() => setCreateModal({ type: "file", target: "root" })}>Create something</button>
             </div>
           )}
           {tree.map((node) => (
@@ -192,7 +197,7 @@ export default function App() {
           ))}
         </div>
 
-        <div className="sidebar-footer mobile-only" style={{ padding: "12px 16px", borderTop: "1px solid var(--border)", display: "flex", flexShrink: 0, background: "var(--bg-sidebar)" }}>
+        <div className="sidebar-footer mobile-only">
           <button className="dropdown-item" onClick={() => { setShowSettingsModal(true); setSidebarOpen(false); }}>
             <Icon name="settings" size={16} />
             <span style={{ marginLeft: "4px", fontSize: "14px", fontWeight: "500", color: "var(--text-primary)" }}>Settings</span>
@@ -207,11 +212,12 @@ export default function App() {
           </div>
         )}
         <ErrorBoundary key={selectedNode?.id}>
-          {selectedNode?.type === "file" ? <Editor key={selectedNode.id} node={selectedNode} onSave={handleSave} onToggleSidebar={() => setSidebarOpen(true)} theme={theme} /> : <EmptyState onNew={() => setShowModal(true)} onToggleSidebar={() => setSidebarOpen(true)} />}
+          {selectedNode?.type === "file" ? <Editor key={selectedNode.id} node={selectedNode} onSave={handleSave} onToggleSidebar={() => setSidebarOpen(true)} theme={theme} /> : <EmptyState onNew={() => setCreateModal({ type: "file", target: "root" })} onToggleSidebar={() => setSidebarOpen(true)} />}
         </ErrorBoundary>
       </main>
 
-      {showModal && <CreateModal tree={tree} onClose={() => setShowModal(false)} onCreate={handleCreate} />}
+      {createModal && <CreateModal tree={tree} initialType={createModal.type} initialTarget={createModal.target} nameOnly={Boolean(createModal.nameOnly)} onClose={() => setCreateModal(null)} onCreate={handleCreate} />}
+      {deleteTarget && <ConfirmDeleteModal node={deleteTarget} onCancel={() => setDeleteTarget(null)} onConfirm={handleConfirmDelete} />}
       {showSettingsModal && <SettingsModal onClose={() => setShowSettingsModal(false)} theme={theme} setTheme={setTheme} />}
     </div>
   );

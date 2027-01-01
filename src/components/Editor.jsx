@@ -105,13 +105,19 @@ export default function Editor({ node, onSave, onToggleSidebar, theme }) {
         <div className="toolbar-left">
           <button className="mobile-menu-btn" onClick={onToggleSidebar} aria-label="Open sidebar"><Icon name="menu" size={20} /></button>
         </div>
-      <div className="toolbar-right">
+        <div className="toolbar-right">
           <button onClick={save} className={`btn-primary ${isSaved ? "saved" : ""}`}>{isSaved ? "Saved" : "Save"}</button>
         </div>
       </div>
 
+      {saveError && (
+        <div role="alert" style={{ padding: "8px 16px", fontSize: "13px", background: "var(--bg-hover)", borderBottom: "1px solid var(--border)", color: "var(--text-primary)" }}>
+          Save failed — changes are not persisted yet.
+        </div>
+      )}
+
       <div className="editor-title-wrapper">
-        <input value={title} onChange={(e) => { setTitle(e.target.value); setIsSaved(false); }} className="editor-title" placeholder="Untitled note" />
+        <input value={title} onChange={(e) => { setTitle(e.target.value); setIsSaved(false); }} className="editor-title" placeholder="Untitled note" maxLength={200} />
       </div>
 
       <div className="editor-body">
@@ -131,11 +137,6 @@ export default function Editor({ node, onSave, onToggleSidebar, theme }) {
       </div>
 
       <div className="editor-footer">
-        {saveError && (
-          <span role="alert" style={{ fontSize: "12px", color: "var(--text-secondary)" }}>
-            Save failed — changes are not persisted yet.
-          </span>
-        )}
         <span className="dot" style={{ marginLeft: "auto" }}></span><span className="shortcut">Save: ⌘S</span>
       </div>
     </div>

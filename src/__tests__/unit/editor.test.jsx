@@ -85,10 +85,17 @@ describe("Editor — real component behavior", () => {
     await user.click(screen.getByRole("button", { name: "Edit document" }));
     await user.click(screen.getByRole("button", { name: "Save" }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(/save failed/i);
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(/save failed/i);
+    expect(alert.closest(".editor-footer")).toBeNull();
     await user.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(onSave).toHaveBeenCalledTimes(2));
     await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
+  });
+
+  it("enforces maxLength={200} on the note title input", () => {
+    render(<Editor node={makeNode()} onSave={vi.fn()} onToggleSidebar={vi.fn()} theme="light" />);
+    expect(screen.getByPlaceholderText("Untitled note")).toHaveAttribute("maxLength", "200");
   });
 
   it("syncs same-ID sidebar renames without reloading the document body", async () => {
