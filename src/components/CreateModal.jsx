@@ -73,6 +73,7 @@ export default function CreateModal({ onClose, tree, onCreate }) {
       <button
         type="button"
         aria-label="Close modal"
+        tabIndex={-1}
         onClick={onClose}
         style={{ position: "fixed", inset: 0, background: "transparent", border: 0, padding: 0, zIndex: 0 }}
       />
