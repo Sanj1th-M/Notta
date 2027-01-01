@@ -13,6 +13,9 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@blocknote/react", () => ({
   useCreateBlockNote: () => mocks.editor,
+}));
+
+vi.mock("@blocknote/mantine", () => ({
   BlockNoteView: ({ onChange }) => (
     <button type="button" onClick={onChange}>Edit document</button>
   ),
