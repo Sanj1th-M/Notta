@@ -2,9 +2,9 @@ name: SonarQube
 
 on:
   push:
-    branches: [main]
+    branches: [main, chore/add-github-workflows]
   pull_request:
-    branches: [main]
+    branches: [main, chore/add-github-workflows]
     types: [opened, synchronize, reopened]
 
 permissions:

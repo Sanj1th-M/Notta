@@ -1,0 +1,86 @@
+.not-found-section {
+  background-color: var(--bg-main, #ffffff);
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-sans, serif);
+}
+
+.not-found-container {
+  width: 100%;
+  max-width: 800px;
+  margin: 0 auto;
+  text-align: center;
+  padding: 20px;
+}
+
+.not-found-bg {
+  background-image: url('https://cdn.dribbble.com/users/285475/screenshots/2083086/dribbble_1.gif');
+  height: 400px;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: contain;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+}
+
+.not-found-bg h1 {
+  font-size: 100px;
+  color: #000;
+  margin: 0;
+  padding-top: 40px;
+}
+
+.not-found-content {
+  margin-top: -50px;
+  position: relative;
+  z-index: 10;
+}
+
+.not-found-content h3 {
+  font-size: 32px;
+  font-weight: bold;
+  margin-bottom: 16px;
+  color: var(--text-primary, #000);
+}
+
+.not-found-content p {
+  margin-bottom: 24px;
+  color: var(--text-secondary, #4b5563);
+}
+
+.not-found-btn {
+  background-color: #16a34a;
+  color: white;
+  padding: 12px 24px;
+  border-radius: 6px;
+  border: none;
+  font-size: 16px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.2s;
+  display: inline-block;
+  margin-top: 20px;
+}
+
+.not-found-btn:hover {
+  background-color: #15803d;
+}
+
+@media (max-width: 768px) {
+  .not-found-bg {
+    height: 300px;
+  }
+  .not-found-bg h1 {
+    font-size: 80px;
+  }
+  .not-found-content h3 {
+    font-size: 28px;
+  }
+}
+
+.dark-theme .not-found-bg {
+  filter: invert(1) hue-rotate(180deg);
+}
