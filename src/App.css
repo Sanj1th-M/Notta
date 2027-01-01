@@ -600,7 +600,7 @@ button { -webkit-tap-highlight-color: transparent; }
 
 /* ── Modals ── */
 .modal-overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.5); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; z-index: 100; animation: fadeIn 0.2s; }
-.modal-content { background: var(--bg-main); width: 90%; max-width: 420px; border-radius: 12px; box-shadow: var(--shadow-modal); padding: 24px; animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
+.modal-content { background: var(--bg-main); width: 90%; max-width: 420px; max-height: calc(100vh - 32px); overflow-y: auto; overscroll-behavior: contain; border-radius: 12px; box-shadow: var(--shadow-modal); padding: 24px; animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
 .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
 .modal-header h3 { font-size: 18px; font-weight: 600; }
 
