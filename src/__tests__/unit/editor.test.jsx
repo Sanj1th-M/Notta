@@ -99,16 +99,29 @@ describe("Editor — real component behavior", () => {
     expect(mocks.editor.replaceBlocks).toHaveBeenCalledTimes(1);
   });
 
-  it("reopens canonical BlockNote JSON with text and background colours intact", async () => {
-    const payload = { document: formattedBlocks, markdown: "# Colored text" };
-    const storedContent = "nottaa:blocknote:v1:" + JSON.stringify(payload);
+  it("round-trips text and background colours through save and reopen", async () => {
+    const user = userEvent.setup();
+    const onSave = vi.fn().mockResolvedValue(true);
+    mocks.editor.tryParseMarkdownToBlocks.mockResolvedValue(formattedBlocks);
+    const { unmount } = render(
+      <Editor node={makeNode()} onSave={onSave} onToggleSidebar={vi.fn()} theme="light" />
+    );
+
+    await screen.findByRole("button", { name: "Edit document" });
+    await user.click(screen.getByRole("button", { name: "Edit document" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+
+    const storedContent = onSave.mock.calls[0][2];
+    unmount();
     mocks.editor.document = [];
+    mocks.editor.replaceBlocks.mockClear();
     render(
       <Editor node={makeNode({ content: storedContent })} onSave={vi.fn()} onToggleSidebar={vi.fn()} theme="light" />
     );
 
     await waitFor(() => expect(mocks.editor.replaceBlocks).toHaveBeenCalled());
     expect(mocks.editor.replaceBlocks.mock.calls[0][1]).toEqual(formattedBlocks);
-    expect(mocks.editor.tryParseMarkdownToBlocks).not.toHaveBeenCalled();
+    expect(mocks.editor.tryParseMarkdownToBlocks).toHaveBeenCalledTimes(1);
   });
 });
