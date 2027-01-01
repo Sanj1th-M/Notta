@@ -313,7 +313,8 @@ button { -webkit-tap-highlight-color: transparent; }
 }
 
 .tree-node-actions { display: none; align-items: center; gap: 2px; }
-.tree-node:hover .tree-node-actions { display: flex; animation: fadeIn 0.2s; }
+.tree-node:hover .tree-node-actions,
+.tree-node:focus-within .tree-node-actions { display: flex; animation: fadeIn 0.2s; }
 .tree-children { overflow: hidden; transition: height var(--transition), opacity var(--transition); }
 
 .inline-input {
