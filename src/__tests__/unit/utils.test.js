@@ -160,6 +160,26 @@ describe('utils — unit tests', () => {
       expect(addNodeToFolder(original, 'missing', newFile)).toEqual(original);
       expect(addNodeToFolder(original, 'file-root', newFile)).toEqual(original);
     });
+    
+    it('expands the target folder while inserting a child in one update', () => {
+      const original = [{ id: 'collapsed', type: 'folder', name: 'Collapsed', expanded: false, children: [] }];
+      const newFile = { id: 'child', type: 'file', name: 'Child', content: '' };
+      const updated = addNodeToFolder(original, 'collapsed', newFile);
+      expect(updated[0].expanded).toBe(true);
+      expect(findNode(updated, 'child')).toEqual(newFile);
+      expect(original[0].expanded).toBe(false);
+    });
+
+    it('rejects insertion into a folder at the maximum supported depth', () => {
+      let tree = [{ id: 'deepest', type: 'folder', name: 'Deepest', expanded: false, children: [] }];
+      for (let depth = 19; depth >= 0; depth -= 1) {
+        tree = [{ id: `folder-${depth}`, type: 'folder', name: `Folder ${depth}`, expanded: true, children: tree }];
+      }
+      const child = { id: 'too-deep', type: 'file', name: 'Too deep', content: '' };
+      const updated = addNodeToFolder(tree, 'deepest', child);
+      expect(findNode(updated, 'too-deep')).toBeNull();
+      expect(updated).toEqual(tree);
+    });
 
     it('filters invalid nodes, sanitizes names, normalizes expanded flag and content', () => {
       const dirty = [
