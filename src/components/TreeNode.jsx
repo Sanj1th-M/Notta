@@ -48,8 +48,8 @@ export default function TreeNode({ node, depth, selectedId, onSelect, onUpdate, 
           <span className="tree-node-actions">
             {isFolder && (
               <>
-                <button type="button" title="New file" aria-label="New file" onClick={(e) => { e.stopPropagation(); onUpdate(node.id, (n) => ({ ...n, expanded: true })); onAddFile(node.id); }} className="action-btn"><Icon name="fileText" size={12} /></button>
-                <button type="button" title="New folder" aria-label="New folder" onClick={(e) => { e.stopPropagation(); onUpdate(node.id, (n) => ({ ...n, expanded: true })); onAddFolder(node.id); }} className="action-btn"><Icon name="folder" size={12} /></button>
+                <button type="button" title="New file" aria-label="New file" onClick={(e) => { e.stopPropagation(); onAddFile(node.id); }} className="action-btn"><Icon name="fileText" size={12} /></button>
+                <button type="button" title="New folder" aria-label="New folder" onClick={(e) => { e.stopPropagation(); onAddFolder(node.id); }} className="action-btn"><Icon name="folder" size={12} /></button>
               </>
             )}
             <button type="button" title="Rename" aria-label="Rename" onClick={(e) => { e.stopPropagation(); setRenaming(true); }} className="action-btn"><Icon name="edit" size={12} /></button>
