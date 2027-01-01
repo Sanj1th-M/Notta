@@ -11,12 +11,11 @@ name: ESLint
 
 on:
   push:
-    branches: [ "chore/add-github-workflows" ]
+    branches: ["chore/add-github-workflows"]
   pull_request:
-    # The branches below must be a subset of the branches above
-    branches: [ "chore/add-github-workflows" ]
+    branches: ["chore/add-github-workflows"]
   schedule:
-    - cron: '36 6 * * 3'
+    - cron: "36 6 * * 3"
 
 jobs:
   eslint:
@@ -25,24 +24,29 @@ jobs:
     permissions:
       contents: read
       security-events: write
-      actions: read # only required for a private repository by github/codeql-action/upload-sarif to get the Action run status
+      actions: read
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
-      - name: Install ESLint
-        run: |
-          npm install eslint@8.10.0
-          npm install @microsoft/eslint-formatter-sarif@3.1.0
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install project dependencies
+        run: npm ci
+
+      - name: Install SARIF formatter
+        run: npm install --no-save --package-lock=false @microsoft/eslint-formatter-sarif@3.1.0
 
       - name: Run ESLint
         env:
           SARIF_ESLINT_IGNORE_SUPPRESSED: "true"
-        run: npx eslint .
-          --config .eslintrc.js
-          --ext .js,.jsx,.ts,.tsx
-          --format @microsoft/eslint-formatter-sarif
-          --output-file eslint-results.sarif
+        run: npx eslint . --format @microsoft/eslint-formatter-sarif --output-file eslint-results.sarif
         continue-on-error: true
 
       - name: Upload analysis results to GitHub
