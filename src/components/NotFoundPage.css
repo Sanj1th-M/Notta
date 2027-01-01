@@ -1,6 +1,8 @@
 .not-found-section {
   background-color: var(--bg-main, #ffffff);
-  min-height: 100vh;
+  height: 100vh;
+  min-height: 0;
+  overflow-y: auto;
   display: flex;
   align-items: center;
   justify-content: center;
