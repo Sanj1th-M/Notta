@@ -96,7 +96,7 @@ export default function Editor({ node, onSave, onToggleSidebar, theme }) {
     <div className="editor-container fade-in">
       <div className="editor-toolbar">
         <div className="toolbar-left">
-          <button className="mobile-menu-btn" onClick={onToggleSidebar}><Icon name="menu" size={20} /></button>
+          <button className="mobile-menu-btn" onClick={onToggleSidebar} aria-label="Open sidebar"><Icon name="menu" size={20} /></button>
         </div>
       <div className="toolbar-right">
           <button onClick={save} className={`btn-primary ${isSaved ? "saved" : ""}`}>{isSaved ? "Saved" : "Save"}</button>
