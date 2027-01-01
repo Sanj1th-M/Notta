@@ -52,13 +52,13 @@ describe("Editor — real component behavior", () => {
 
     await waitFor(() => expect(mocks.editor.replaceBlocks).toHaveBeenCalled());
     expect(mocks.editor.tryParseMarkdownToBlocks).toHaveBeenCalledWith("Legacy markdown");
-    expect(screen.getByRole("button", { name: "Save" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Saved" })).toBeInTheDocument();
   });
 
   it("saves the real editor document in the canonical BlockNote format", async () => {
     const user = userEvent.setup();
     const onSave = vi.fn().mockResolvedValue(true);
-    mocks.editor.document = formattedBlocks;
+    mocks.editor.tryParseMarkdownToBlocks.mockResolvedValue(formattedBlocks);
     render(<Editor node={makeNode()} onSave={onSave} onToggleSidebar={vi.fn()} theme="light" />);
 
     await screen.findByRole("button", { name: "Edit document" });
