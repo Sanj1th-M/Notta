@@ -7,6 +7,8 @@ import Icon from "./Icon";
 import { CustomSideMenu } from "./editor/CustomSideMenu";
 import GooeyLoader from "./GooeyLoader";
 
+const BLOCKNOTE_CONTENT_PREFIX = "nottaa:blocknote:v1:";
+
 export default function Editor({ node, onSave, onToggleSidebar, theme }) {
   const [titleState, setTitleState] = useState({ nodeId: node.id, nodeName: node.name, value: node.name });
   if (titleState.nodeId !== node.id || titleState.nodeName !== node.name) {
@@ -36,7 +38,20 @@ export default function Editor({ node, onSave, onToggleSidebar, theme }) {
         await new Promise((resolve) => setTimeout(resolve, 0));
         if (!isMounted) return;
 
-        const blocks = await editor.tryParseMarkdownToBlocks(node.content || "");
+        const storedContent = node.content || "";
+        let blocks;
+
+        if (storedContent.startsWith(BLOCKNOTE_CONTENT_PREFIX)) {
+          const storedDocument = JSON.parse(storedContent.slice(BLOCKNOTE_CONTENT_PREFIX.length));
+          if (!storedDocument || !Array.isArray(storedDocument.document)) {
+            throw new Error("Invalid saved BlockNote document");
+          }
+          blocks = storedDocument.document;
+        } else {
+          // Existing notes are Markdown; continue loading them for backward compatibility.
+          blocks = await editor.tryParseMarkdownToBlocks(storedContent);
+        }
+
         if (isMounted && editorMountedRef.current) {
           editor.replaceBlocks(editor.document, blocks);
           setReady(true);
@@ -57,7 +72,11 @@ export default function Editor({ node, onSave, onToggleSidebar, theme }) {
   const save = useCallback(async () => {
     if (isSaved || !ready || loadError) return;
     try {
-      const content = await editor.blocksToMarkdownLossy(editor.document);
+      const markdown = await editor.blocksToMarkdownLossy(editor.document);
+      const content = BLOCKNOTE_CONTENT_PREFIX + JSON.stringify({
+        document: editor.document,
+        markdown,
+      });
       const saved = await onSave(node.id, title, content);
       if (saved !== false) {
         setIsSaved(true);
