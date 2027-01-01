@@ -10,6 +10,7 @@ export default function CreateModal({ onClose, tree, onCreate, initialType = "fi
   const dialogRef = useRef(null);
   const locationGroupRef = useRef(null);
   const locationTriggerRef = useRef(null);
+  const focusOptionOnOpenRef = useRef(false);
 
   useEffect(() => {
     const previouslyFocused = document.activeElement;
@@ -64,6 +65,14 @@ export default function CreateModal({ onClose, tree, onCreate, initialType = "fi
 
   useEffect(() => {
     if (!locationOpen) return;
+
+    if (focusOptionOnOpenRef.current) {
+      focusOptionOnOpenRef.current = false;
+      const targetOption =
+        locationGroupRef.current?.querySelector('[role="option"][aria-selected="true"]') ||
+        locationGroupRef.current?.querySelector('[role="option"]');
+      targetOption?.focus();
+    }
 
     const handlePointerDown = (event) => {
       if (!locationGroupRef.current?.contains(event.target)) {
@@ -187,7 +196,15 @@ export default function CreateModal({ onClose, tree, onCreate, initialType = "fi
               onKeyDown={(event) => {
                 if (event.key === "ArrowDown" || event.key === "ArrowUp") {
                   event.preventDefault();
-                  setLocationOpen(true);
+                  focusOptionOnOpenRef.current = true;
+                  if (locationOpen) {
+                    const targetOption =
+                      locationGroupRef.current?.querySelector('[role="option"][aria-selected="true"]') ||
+                      locationGroupRef.current?.querySelector('[role="option"]');
+                    targetOption?.focus();
+                  } else {
+                    setLocationOpen(true);
+                  }
                 }
               }}
             >

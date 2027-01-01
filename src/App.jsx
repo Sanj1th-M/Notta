@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import "./App.css";
 
-import { findNode, updateNode, deleteNode, addNodeToFolder, generateId, sanitizeTree, sanitizeName } from "./utils";
+import { MAX_DEPTH, findNode, getNodeDepth, updateNode, deleteNode, addNodeToFolder, generateId, sanitizeTree, sanitizeName } from "./utils";
 import Icon from "./components/Icon";
 import NottaaLogo from "./components/NottaaLogo";
 import TreeNode from "./components/TreeNode";
@@ -118,11 +118,15 @@ export default function App() {
     void syncTree(nextTree);
   }, [deleteTarget, selectedId, tree, syncTree]);
   const handleAddFile = useCallback((folderId) => {
+    const depth = getNodeDepth(tree, folderId);
+    if (depth < 0 || depth >= MAX_DEPTH) return;
     setCreateModal({ type: "file", target: folderId, nameOnly: true });
-  }, []);
+  }, [tree]);
   const handleAddFolder = useCallback((folderId) => {
+    const depth = getNodeDepth(tree, folderId);
+    if (depth < 0 || depth >= MAX_DEPTH) return;
     setCreateModal({ type: "folder", target: folderId, nameOnly: true });
-  }, []);
+  }, [tree]);
 
   const handleCreate = ({ type, name, target }) => {
     const safeName = sanitizeName(name);

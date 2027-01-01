@@ -146,6 +146,28 @@ describe('components — unit tests', () => {
       });
       expect(onClose).toHaveBeenCalledTimes(1);
     });
+    it('moves focus into Location listbox on ArrowDown so Enter selects the option', async () => {
+      const user = userEvent.setup();
+      const onCreate = vi.fn();
+      const onClose = vi.fn();
+
+      render(<CreateModal tree={tree} onCreate={onCreate} onClose={onClose} />);
+
+      const combobox = screen.getByRole('combobox');
+      combobox.focus();
+      await user.keyboard('{ArrowDown}');
+      expect(screen.getByRole('listbox')).toBeInTheDocument();
+      expect(screen.getByRole('option', { name: 'Workspace Root' })).toHaveFocus();
+
+      await user.keyboard('{ArrowDown}');
+      expect(screen.getByRole('option', { name: 'Work' })).toHaveFocus();
+
+      await user.keyboard('{Enter}');
+      expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+      expect(combobox).toHaveAttribute('data-value', 'folder-1');
+      expect(combobox).toHaveTextContent('Work');
+      expect(onClose).not.toHaveBeenCalled();
+    });
   });
 
   describe('SettingsModal', () => {
@@ -235,6 +257,25 @@ describe('components — unit tests', () => {
 
       await user.click(screen.getByTitle('Delete'));
       expect(onDelete).toHaveBeenCalledWith('f1');
+    });
+
+    it('disables New file and New folder buttons at MAX_DEPTH', () => {
+      const node = { id: 'deep', type: 'folder', name: 'Deep Folder', expanded: false, children: [] };
+      render(
+        <TreeNode
+          node={node}
+          depth={20}
+          selectedId={null}
+          onSelect={vi.fn()}
+          onUpdate={vi.fn()}
+          onDelete={vi.fn()}
+          onAddFile={vi.fn()}
+          onAddFolder={vi.fn()}
+        />
+      );
+
+      expect(screen.getByRole('button', { name: 'New file' })).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'New folder' })).toBeDisabled();
     });
 
     it('does not select a file or toggle a folder when clicking inside the rename input', async () => {
