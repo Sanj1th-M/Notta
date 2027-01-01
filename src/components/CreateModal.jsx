@@ -6,8 +6,50 @@ export default function CreateModal({ onClose, tree, onCreate }) {
   const [name, setName] = useState("");
   const [target, setTarget] = useState("root");
   const nameRef = useRef(null);
+  const dialogRef = useRef(null);
 
-  useEffect(() => nameRef.current?.focus(), []);
+  useEffect(() => {
+    const previouslyFocused = document.activeElement;
+    nameRef.current?.focus();
+
+    const getFocusableElements = () => dialogRef.current?.querySelectorAll(
+      'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [href], [tabindex]:not([tabindex="-1"])'
+    ) || [];
+
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") {
+        onClose();
+        return;
+      }
+      if (event.key !== "Tab") return;
+
+      const focusable = getFocusableElements();
+      if (focusable.length === 0) {
+        event.preventDefault();
+        return;
+      }
+
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      const focusIsInside = dialogRef.current?.contains(document.activeElement);
+
+      if (event.shiftKey && (!focusIsInside || document.activeElement === first)) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (!focusIsInside || document.activeElement === last)) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      if (previouslyFocused instanceof HTMLElement && previouslyFocused.isConnected) {
+        previouslyFocused.focus();
+      }
+    };
+  }, [onClose]);
 
   const folders = [];
   function collectFolders(nodes) {
@@ -34,7 +76,7 @@ export default function CreateModal({ onClose, tree, onCreate }) {
         onClick={onClose}
         style={{ position: "fixed", inset: 0, background: "transparent", border: 0, padding: 0, zIndex: 0 }}
       />
-      <div className="modal-content" style={{ position: "relative", zIndex: 1 }}>
+      <div ref={dialogRef} className="modal-content" style={{ position: "relative", zIndex: 1 }}>
         <div className="modal-header">
           <h3 id="create-modal-title">Create new item</h3>
           <button type="button" className="icon-btn" onClick={onClose} aria-label="Close"><Icon name="close" size={18} /></button>
