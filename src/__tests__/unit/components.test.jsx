@@ -86,7 +86,7 @@ describe('components — unit tests', () => {
       await user.click(screen.getByRole('button', { name: /dark mode/i }));
       expect(setTheme).toHaveBeenCalledWith('dark');
 
-      await user.click(screen.getByRole('button', { name: /done/i }));
+      await user.keyboard('{Escape}');
       expect(onClose).toHaveBeenCalledTimes(1);
     });
   });
@@ -116,6 +116,10 @@ describe('components — unit tests', () => {
 
       await user.click(screen.getByText('Projects'));
       expect(onUpdate).toHaveBeenCalledTimes(1);
+      const [updatedId, updater] = onUpdate.mock.calls[0];
+      expect(updatedId).toBe('f1');
+      expect(updater({ ...node, expanded: false }).expanded).toBe(true);
+      expect(updater({ ...node, expanded: true }).expanded).toBe(false);
 
       await user.click(screen.getByTitle('New file'));
       expect(onAddFile).toHaveBeenCalledWith('f1');
@@ -168,14 +172,14 @@ describe('components — unit tests', () => {
         throw new Error(secretMsg);
       }
 
-      render(
+      const { container } = render(
         <ErrorBoundary>
           <Boom />
         </ErrorBoundary>
       );
 
       expect(screen.getByText(/something went wrong loading this file/i)).toBeInTheDocument();
-      expect(screen.queryByText(secretMsg)).not.toBeInTheDocument();
+      expect(container.textContent).not.toContain(secretMsg);
       expect(screen.getByRole('button', { name: /try again/i })).toBeInTheDocument();
       expect(consoleSpy).toHaveBeenCalled();
     });
