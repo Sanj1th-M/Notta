@@ -1,6 +1,16 @@
+import { useEffect } from "react";
 import Icon from "./Icon";
 
 export default function SettingsModal({ onClose, theme, setTheme }) {
+  useEffect(() => {
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") onClose();
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [onClose]);
+
   return (
     <div className="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
       <button
