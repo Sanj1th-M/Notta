@@ -32,18 +32,19 @@ export default function Editor({ node, onSave, onToggleSidebar, theme }) {
   }, []);
 
   useEffect(() => {
-    setTitle(node.name);
-    setIsSaved(true);
     let isMounted = true;
 
     async function loadContent() {
-      setReady(false);
-      setLoadError(false);
-      setSaveError(false);
       try {
         // Wait one tick to ensure the editor DOM is fully initialized
         await new Promise((resolve) => setTimeout(resolve, 0));
         if (!isMounted) return;
+
+        setTitle(node.name);
+        setIsSaved(true);
+        setReady(false);
+        setLoadError(false);
+        setSaveError(false);
 
         const content = stripMatchingTitleHeading(node.content, node.name);
         const blocks = await editor.tryParseMarkdownToBlocks(content);
