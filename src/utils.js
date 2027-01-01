@@ -56,7 +56,12 @@ export function addNodeToFolder(tree, folderId, newNode, depth = 0) {
   if (depth > MAX_DEPTH) return tree;
   return tree.map((node) => {
     if (node.id === folderId && node.type === "folder") {
-      return { ...node, children: [...(node.children || []), newNode] };
+      if (depth >= MAX_DEPTH) return node;
+      return {
+        ...node,
+        expanded: true,
+        children: [...(node.children || []), newNode],
+      };
     }
     if (node.type === "folder" && node.children) {
       return {
