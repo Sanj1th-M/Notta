@@ -6,6 +6,14 @@ const mocks = vi.hoisted(() => ({
   sideMenuState: { blockId: "block-1" },
   useRealMenuWrapper: false,
   editor: {
+    dictionary: {
+      drag_handle: {
+        delete_menuitem: "Delete",
+        colors_menuitem: "Colors",
+        header_row_menuitem: "Header row",
+        header_column_menuitem: "Header column",
+      },
+    },
     schema: {
       blockSchema: {
         paragraph: { propSchema: { textColor: { default: "default" }, backgroundColor: { default: "default" } } },
@@ -43,7 +51,7 @@ vi.mock("@blocknote/react", async (importOriginal) => {
   };
 });
 
-import { ComponentsContext } from "@blocknote/react";
+import { BlockNoteContext, ComponentsContext } from "@blocknote/react";
 import { MantineProvider, Menu as MantineMenu } from "@mantine/core";
 import { CustomSideMenu } from "../../components/editor/CustomSideMenu";
 
@@ -186,14 +194,16 @@ describe("CustomSideMenu — BlockNote 0.59.0 blockId integration", () => {
 
     render(
       <MantineProvider>
-        <ComponentsContext.Provider value={components}>
-          <MantineMenu opened>
-            <MantineMenu.Target>
-              <button type="button">Menu trigger</button>
-            </MantineMenu.Target>
-            <CustomSideMenu />
-          </MantineMenu>
-        </ComponentsContext.Provider>
+        <BlockNoteContext.Provider value={{ editor: mocks.editor }}>
+          <ComponentsContext.Provider value={components}>
+            <MantineMenu opened>
+              <MantineMenu.Target>
+                <button type="button">Menu trigger</button>
+              </MantineMenu.Target>
+              <CustomSideMenu />
+            </MantineMenu>
+          </ComponentsContext.Provider>
+        </BlockNoteContext.Provider>
       </MantineProvider>
     );
 
