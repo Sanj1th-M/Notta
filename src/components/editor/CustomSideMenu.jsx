@@ -282,9 +282,13 @@ function CustomDragHandleMenu() {
     // that deferred callback so focus remains inside the portaled sheet.
     const firstFrame = window.setTimeout(() => {
       window.setTimeout(() => {
-        const target = initialFocusRef.current?.querySelector(
-          "button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex='-1'])"
-        );
+        const panel = initialFocusRef.current;
+        const menuTarget = panel?.querySelector('[role="menu"] button:not([disabled])');
+        const target =
+          menuTarget ??
+          panel?.querySelector(
+            "button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex='-1'])"
+          );
         target?.focus();
       }, 0);
     }, 0);
