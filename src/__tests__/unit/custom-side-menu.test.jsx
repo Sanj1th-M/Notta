@@ -123,4 +123,33 @@ describe("CustomSideMenu — BlockNote 0.59.0 blockId integration", () => {
     await user.click(screen.getByRole("button", { name: "Delete" }));
     expect(mocks.editor.removeBlocks).toHaveBeenCalledWith(["block-1", "block-2"]);
   });
+
+  it("renders a scrollable bottom sheet on mobile and supports Turn into, Back, and Delete", async () => {
+    window.matchMedia = vi.fn().mockReturnValue({
+      matches: true,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    });
+    const user = userEvent.setup();
+    render(<CustomSideMenu />);
+
+    const dialog = screen.getByRole("dialog", { name: "Block options" });
+    expect(dialog).toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole("button", { name: "Turn into" }));
+    const turnMenu = screen.getByRole("menu");
+    expect(within(turnMenu).getAllByRole("menuitem")).toHaveLength(15);
+
+    await user.click(within(turnMenu).getByRole("menuitem", { name: "Toggle Heading 4" }));
+    expect(mocks.editor.updateBlock).toHaveBeenCalledWith("block-1", {
+      type: "heading",
+      props: { level: 4, isToggleable: true },
+    });
+    expect(mocks.editor.focus).toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "Turn into" }));
+    await user.click(screen.getByRole("button", { name: "Back" }));
+    await user.click(screen.getByRole("button", { name: "Delete" }));
+    expect(mocks.editor.removeBlocks).toHaveBeenCalledWith(["block-1"]);
+  });
 });

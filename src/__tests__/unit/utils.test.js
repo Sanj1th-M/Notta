@@ -39,6 +39,28 @@ describe('utils — unit tests', () => {
       expect(id1.length).toBeGreaterThan(0);
       expect(id1).not.toBe(id2);
     });
+
+    it('falls back to crypto.getRandomValues when crypto.randomUUID is unavailable', () => {
+      const descriptor = Object.getOwnPropertyDescriptor(globalThis.crypto, 'randomUUID');
+      Object.defineProperty(globalThis.crypto, 'randomUUID', {
+        value: undefined,
+        configurable: true,
+      });
+      try {
+        const id1 = generateId();
+        const id2 = generateId();
+        const uuidV4Regex = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+        expect(id1).toMatch(uuidV4Regex);
+        expect(id2).toMatch(uuidV4Regex);
+        expect(id1).not.toBe(id2);
+      } finally {
+        if (descriptor) {
+          Object.defineProperty(globalThis.crypto, 'randomUUID', descriptor);
+        } else {
+          delete globalThis.crypto.randomUUID;
+        }
+      }
+    });
   });
 
   describe('sanitizeName', () => {
