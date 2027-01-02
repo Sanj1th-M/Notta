@@ -152,6 +152,13 @@ describe("CustomSideMenu — BlockNote 0.59.0 blockId integration", () => {
 
     await user.click(screen.getByRole("button", { name: "Back" }));
     await waitFor(() => expect(within(dialog).getByRole("button", { name: "Turn into" })).toHaveFocus());
+
+    await user.click(within(dialog).getByRole("button", { name: "Colour" }));
+    const colorMenu = screen.getByRole("menu");
+    await waitFor(() => expect(within(colorMenu).getAllByRole("menuitem")[0]).toHaveFocus());
+
+    await user.click(screen.getByRole("button", { name: "Back" }));
+    await waitFor(() => expect(within(dialog).getByRole("button", { name: "Turn into" })).toHaveFocus());
   });
 
   it("renders a scrollable bottom sheet on mobile and supports Turn into, Back, and Delete", async () => {
