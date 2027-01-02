@@ -46,6 +46,20 @@ describe('App workspace — integration tests', () => {
     expect(stored.some((n) => n.name === 'Integration Note' && n.type === 'file')).toBe(true);
   });
 
+  it('creates and opens an empty root file immediately from EmptyState without opening a modal', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(screen.getByRole('button', { name: /create new file/i }));
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    const editor = screen.getByTestId('mock-editor');
+    expect(within(editor).getByRole('heading', { name: 'Untitled Note' })).toBeInTheDocument();
+
+    const stored = JSON.parse(localStorage.getItem('nottaa:workspace:local'));
+    expect(stored.some((n) => n.name === 'Untitled Note' && n.type === 'file' && n.content === '')).toBe(true);
+  });
+
   it('prompts for a name when clicking New file on a folder instead of creating Untitled Note', async () => {
     const user = userEvent.setup();
     render(<App />);
