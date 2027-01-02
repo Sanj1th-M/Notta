@@ -150,6 +150,12 @@ export default function App() {
     if (type === "file") setSelectedId(newNode.id);
   };
 
+  const handleQuickCreateFile = useCallback(() => {
+    const newFile = { id: generateId(), type: "file", name: "Untitled Note", content: "" };
+    void syncTree([...tree, newFile]);
+    setSelectedId(newFile.id);
+  }, [tree, syncTree]);
+
   const handleSave = useCallback((id, name, content) => {
     if (typeof content !== "string" || content.length > 1_000_000) {
       return Promise.resolve(false);
@@ -216,7 +222,7 @@ export default function App() {
           </div>
         )}
         <ErrorBoundary key={selectedNode?.id}>
-          {selectedNode?.type === "file" ? <Editor key={selectedNode.id} node={selectedNode} onSave={handleSave} onToggleSidebar={() => setSidebarOpen(true)} theme={theme} /> : <EmptyState onNew={() => setCreateModal({ type: "file", target: "root" })} onToggleSidebar={() => setSidebarOpen(true)} />}
+          {selectedNode?.type === "file" ? <Editor key={selectedNode.id} node={selectedNode} onSave={handleSave} onToggleSidebar={() => setSidebarOpen(true)} theme={theme} /> : <EmptyState onNew={handleQuickCreateFile} onToggleSidebar={() => setSidebarOpen(true)} />}
         </ErrorBoundary>
       </main>
 
