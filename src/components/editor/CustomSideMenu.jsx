@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   SideMenuController,
   SideMenu,
@@ -173,17 +174,35 @@ const blockTypes = [
 ];
 
 const colorOptions = [
-  { label: "Auto", value: "default", swatch: "transparent" },
-  { label: "Gray", value: "gray", swatch: "#9ca3af" },
-  { label: "Brown", value: "brown", swatch: "#92400e" },
-  { label: "Red", value: "red", swatch: "#dc2626" },
-  { label: "Orange", value: "orange", swatch: "#ea580c" },
-  { label: "Yellow", value: "yellow", swatch: "#ca8a04" },
-  { label: "Green", value: "green", swatch: "#16a34a" },
-  { label: "Blue", value: "blue", swatch: "#0284c7" },
-  { label: "Purple", value: "purple", swatch: "#7c3aed" },
-  { label: "Pink", value: "pink", swatch: "#db2777" },
+  { label: "Auto", value: "default" },
+  { label: "Gray", value: "gray", textColor: "var(--hl-gray-text)", bgColor: "var(--hl-gray-bg)" },
+  { label: "Brown", value: "brown", textColor: "var(--hl-brown-text)", bgColor: "var(--hl-brown-bg)" },
+  { label: "Red", value: "red", textColor: "var(--hl-red-text)", bgColor: "var(--hl-red-bg)" },
+  { label: "Orange", value: "orange", textColor: "var(--hl-orange-text)", bgColor: "var(--hl-orange-bg)" },
+  { label: "Yellow", value: "yellow", textColor: "var(--hl-yellow-text)", bgColor: "var(--hl-yellow-bg)" },
+  { label: "Green", value: "green", textColor: "var(--hl-green-text)", bgColor: "var(--hl-green-bg)" },
+  { label: "Blue", value: "blue", textColor: "var(--hl-blue-text)", bgColor: "var(--hl-blue-bg)" },
+  { label: "Purple", value: "purple", textColor: "var(--hl-purple-text)", bgColor: "var(--hl-purple-bg)" },
+  { label: "Pink", value: "pink", textColor: "var(--hl-pink-text)", bgColor: "var(--hl-pink-bg)" },
 ];
+
+function getColorSwatchStyle(color, kind) {
+  const isDefault = color.value === "default";
+  if (kind === "text") {
+    return {
+      color: isDefault ? "var(--text-primary)" : color.textColor,
+      border: "none",
+      backgroundColor: "transparent",
+      fontWeight: 700,
+    };
+  }
+  return {
+    backgroundColor: isDefault ? "transparent" : color.bgColor,
+    color: "var(--text-primary)",
+    border: isDefault ? "1px solid var(--border)" : "1px solid var(--border-focus)",
+    fontWeight: 700,
+  };
+}
 
 const dragMenuVersion = "menu-v5";
 const turnIntoPanelId = "custom-drag-menu-turn-into";
@@ -199,12 +218,47 @@ function blockSupportsProp(editor, block, propName) {
   return Object.hasOwn(propSchema, propName);
 }
 
+function useIsMobile() {
+  const [isMobile, setIsMobile] = useState(
+    () => typeof window !== "undefined" && window.matchMedia("(max-width: 768px)").matches
+  );
+
+  useEffect(() => {
+    const mql = window.matchMedia("(max-width: 768px)");
+    const handleChange = (event) => setIsMobile(event.matches);
+    mql.addEventListener("change", handleChange);
+    return () => mql.removeEventListener("change", handleChange);
+  }, []);
+
+  return isMobile;
+}
+
+function ChevronLeftIcon(props) {
+  return (
+    <svg {...svgBase} {...props}>
+      <path d="m15 18-6-6 6-6" />
+    </svg>
+  );
+}
+
+function CloseIcon(props) {
+  return (
+    <svg {...svgBase} {...props}>
+      <path d="M18 6 6 18" />
+      <path d="m6 6 12 12" />
+    </svg>
+  );
+}
+
 function CustomDragHandleMenu() {
   const editor = useBlockNoteEditor();
-  const blockId = useExtensionState(SideMenuExtension, {
+  const isMobile = useIsMobile();
+  const liveBlockId = useExtensionState(SideMenuExtension, {
     editor,
     selector: (state) => state?.blockId,
   });
+  const [capturedBlockId] = useState(() => liveBlockId);
+  const blockId = liveBlockId ?? capturedBlockId;
   const block = blockId ? editor.getBlock(blockId) : undefined;
   const supportsTextColor = blockSupportsProp(editor, block, "textColor");
   const supportsBackgroundColor = blockSupportsProp(editor, block, "backgroundColor");
@@ -213,25 +267,56 @@ function CustomDragHandleMenu() {
   const [showTurnInto, setShowTurnInto] = useState(false);
   const [showColors, setShowColors] = useState(false);
   const [submenuOffset, setSubmenuOffset] = useState(0);
+  const activeView = showTurnInto ? "turn" : showColors ? "color" : "root";
   const menuRef = useRef(null);
+
+  useEffect(() => {
+    if (!isMobile) return undefined;
+
+    // Mantine schedules its own initial-focus callback after opening the menu.
+    // Queue this focus move from an effect so it runs after that callback.
+    let focusTimeoutId;
+    const timeoutId = window.setTimeout(() => {
+      // Run one more task later than Mantine's deferred initial-focus callback.
+      focusTimeoutId = window.setTimeout(() => {
+        const sheet = menuRef.current;
+        const firstMenuItem = sheet?.querySelector(
+          '[role="menu"] [role="menuitem"]:not([disabled])'
+        );
+        const firstAction = sheet?.querySelector(
+          ".custom-sheet-body button:not([disabled])"
+        );
+        const firstFocusable = firstMenuItem ?? firstAction ?? sheet?.querySelector(
+          'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        );
+
+        firstFocusable?.focus();
+      }, 0);
+    }, 0);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+      window.clearTimeout(focusTimeoutId);
+    };
+  }, [activeView, isMobile]);
+  const hostRef = useRef(null);
   const turnIntoPanelRef = useRef(null);
   const colorPanelRef = useRef(null);
 
   useLayoutEffect(() => {
+    if (isMobile) return undefined;
+
     const updatePosition = () => {
       const panel = showTurnInto ? turnIntoPanelRef.current : colorPanelRef.current;
       const menu = menuRef.current;
 
       if (!panel || !menu) return;
-      if (window.matchMedia("(max-width: 768px)").matches) {
-        setSubmenuOffset(0);
-        return;
-      }
 
       const preferredOffset = showColors ? 48 : 0;
       const menuRect = menu.getBoundingClientRect();
       const maxAvailableHeight = window.innerHeight - viewportMargin * 2;
-      const panelHeight = Math.min(panel.scrollHeight, maxAvailableHeight);
+      const measuredHeight = panel.getBoundingClientRect().height;
+      const panelHeight = Math.min(measuredHeight || panel.scrollHeight, maxAvailableHeight);
       const preferredTop = menuRect.top + preferredOffset;
       const lowestTop = window.innerHeight - panelHeight - viewportMargin;
       const nextTop = Math.min(Math.max(preferredTop, viewportMargin), lowestTop);
@@ -242,12 +327,12 @@ function CustomDragHandleMenu() {
     updatePosition();
     window.addEventListener("resize", updatePosition);
     return () => window.removeEventListener("resize", updatePosition);
-  }, [showTurnInto, showColors]);
+  }, [showTurnInto, showColors, isMobile]);
 
   const closeMenu = () => {
     setShowTurnInto(false);
     setShowColors(false);
-    menuRef.current?.dispatchEvent(
+    (hostRef.current ?? menuRef.current)?.dispatchEvent(
       new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })
     );
   };
@@ -301,6 +386,229 @@ function CustomDragHandleMenu() {
     closeMenu();
     editor.removeBlocks(blocksToRemove);
   };
+
+  if (isMobile && typeof document !== "undefined") {
+    const stopPropagation = (event) => {
+      event.stopPropagation();
+    };
+    const sheetTitle = activeView === "turn" ? "Turn into" : activeView === "color" ? "Colour" : "Block options";
+
+    return (
+      <>
+        <span className="custom-sheet-marker" ref={hostRef} aria-hidden="true" />
+        {createPortal(
+          <div
+            className="custom-sheet-overlay"
+            data-menu-version={dragMenuVersion}
+            onMouseDown={stopPropagation}
+            onPointerDown={stopPropagation}
+            onTouchStart={stopPropagation}
+            onKeyDown={(event) => {
+              if (event.key === "Escape") {
+                event.preventDefault();
+                event.stopPropagation();
+                closeMenu();
+              }
+            }}
+          >
+            <button
+              type="button"
+              className="custom-sheet-backdrop"
+              aria-label="Close block menu"
+              onClick={closeMenu}
+            />
+            <div
+              className="custom-sheet-panel"
+              role="dialog"
+              aria-modal="true"
+              aria-label={sheetTitle}
+              ref={menuRef}
+              onKeyDown={(event) => {
+                if (event.key !== "Tab") return;
+
+                // Mantine's document-level handler otherwise cancels Tab because
+                // the portaled sheet is outside its dropdown.
+                event.stopPropagation();
+
+                const focusable = Array.from(
+                  event.currentTarget.querySelectorAll(
+                    'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+                  )
+                ).filter((element) => element.getAttribute("aria-hidden") !== "true");
+
+                if (focusable.length === 0) {
+                  event.preventDefault();
+                  return;
+                }
+
+                const first = focusable[0];
+                const last = focusable[focusable.length - 1];
+                const activeElement = document.activeElement;
+
+                if (event.shiftKey && (activeElement === first || !event.currentTarget.contains(activeElement))) {
+                  event.preventDefault();
+                  last.focus();
+                } else if (!event.shiftKey && (activeElement === last || !event.currentTarget.contains(activeElement))) {
+                  event.preventDefault();
+                  first.focus();
+                }
+              }}
+            >
+              <div className="custom-sheet-handle" aria-hidden="true" />
+              <div className="custom-sheet-header">
+                {activeView !== "root" ? (
+                  <button
+                    type="button"
+                    className="custom-sheet-nav-btn"
+                    onClick={() => {
+                      setShowTurnInto(false);
+                      setShowColors(false);
+                    }}
+                  >
+                    <ChevronLeftIcon className="custom-drag-menu-icon" />
+                    <span>Back</span>
+                  </button>
+                ) : (
+                  <span className="custom-sheet-title">{sheetTitle}</span>
+                )}
+                {activeView !== "root" && <span className="custom-sheet-title">{sheetTitle}</span>}
+                <button
+                  type="button"
+                  className="custom-sheet-close-btn"
+                  aria-label="Close"
+                  onClick={closeMenu}
+                >
+                  <CloseIcon className="custom-drag-menu-icon" />
+                </button>
+              </div>
+
+              <div
+                className={
+                  activeView === "color" && supportsTextColor && supportsBackgroundColor
+                    ? "custom-sheet-body custom-sheet-color-grid"
+                    : "custom-sheet-body"
+                }
+                id={activeView === "turn" ? turnIntoPanelId : activeView === "color" ? colorPanelId : undefined}
+                role={activeView !== "root" ? "menu" : undefined}
+              >
+                {activeView === "root" && (
+                  <>
+                    <button
+                      className="custom-sheet-item"
+                      type="button"
+                      aria-expanded={showTurnInto}
+                      aria-controls={turnIntoPanelId}
+                      onClick={() => {
+                        setShowTurnInto(true);
+                        setShowColors(false);
+                      }}
+                    >
+                      <span className="custom-drag-menu-label">
+                        <RefreshIcon className="custom-drag-menu-icon" />
+                        Turn into
+                      </span>
+                      <ChevronRightIcon className="custom-drag-menu-chevron" />
+                    </button>
+
+                    {supportsAnyColor && (
+                      <button
+                        className="custom-sheet-item"
+                        type="button"
+                        aria-expanded={showColors}
+                        aria-controls={colorPanelId}
+                        onClick={() => {
+                          setShowColors(true);
+                          setShowTurnInto(false);
+                        }}
+                      >
+                        <span className="custom-drag-menu-label">
+                          <DropletIcon className="custom-drag-menu-icon" />
+                          Colour
+                        </span>
+                        <ChevronRightIcon className="custom-drag-menu-chevron" />
+                      </button>
+                    )}
+
+                    <button className="custom-sheet-item custom-sheet-item-danger" type="button" onClick={removeBlock}>
+                      <span className="custom-drag-menu-label">
+                        <TrashIcon className="custom-drag-menu-icon" />
+                        Delete
+                      </span>
+                    </button>
+                  </>
+                )}
+
+                {activeView === "turn" &&
+                  blockTypes.map((blockType) => {
+                    const Icon = blockType.icon;
+                    return (
+                      <button
+                        className="custom-sheet-item custom-sheet-option"
+                        type="button"
+                        role="menuitem"
+                        key={`${blockType.type}-${blockType.props?.level ?? ""}-${blockType.props?.isToggleable ? "toggle" : "plain"}`}
+                        onClick={() => updateBlockType(blockType)}
+                      >
+                        <Icon className="custom-turn-icon" />
+                        <span className="custom-sheet-option-label">{blockType.title}</span>
+                        {isActiveBlockType(blockType) && <CheckIcon className="custom-color-check" />}
+                      </button>
+                    );
+                  })}
+
+                {activeView === "color" && (
+                  <>
+                    {supportsTextColor && (
+                      <div className="custom-color-column">
+                        <div className="custom-color-label">Text</div>
+                        {colorOptions.map((color) => (
+                            <button
+                              className="custom-sheet-item custom-sheet-option"
+                              type="button"
+                              role="menuitem"
+                              key={`text-${color.value}`}
+                              onClick={() => updateBlockColor("textColor", color.value)}
+                            >
+                              <span className="custom-color-swatch" style={getColorSwatchStyle(color, "text")}>
+                                A
+                              </span>
+                              <span className="custom-sheet-option-label">{color.label}</span>
+                              {block?.props?.textColor === color.value && <CheckIcon className="custom-color-check" />}
+                            </button>
+                        ))}
+                      </div>
+                    )}
+
+                    {supportsBackgroundColor && (
+                      <div className="custom-color-column">
+                        <div className="custom-color-label">Background</div>
+                        {colorOptions.map((color) => (
+                            <button
+                              className="custom-sheet-item custom-sheet-option"
+                              type="button"
+                              role="menuitem"
+                              key={`background-${color.value}`}
+                              onClick={() => updateBlockColor("backgroundColor", color.value)}
+                            >
+                              <span className="custom-color-swatch" style={getColorSwatchStyle(color, "background")}>
+                                A
+                              </span>
+                              <span className="custom-sheet-option-label">{color.label}</span>
+                              {block?.props?.backgroundColor === color.value && <CheckIcon className="custom-color-check" />}
+                            </button>
+                        ))}
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
+      </>
+    );
+  }
 
   return (
     <div className="custom-drag-menu" data-menu-version={dragMenuVersion} ref={menuRef}>
@@ -378,9 +686,7 @@ function CustomDragHandleMenu() {
               {supportsTextColor && (
                 <div className="custom-color-column">
                   <div className="custom-color-label">Text</div>
-                  {colorOptions.map((color) => {
-                    const isDefault = color.value === "default";
-                    return (
+                  {colorOptions.map((color) => (
                       <button
                         className="custom-color-item"
                         type="button"
@@ -388,31 +694,20 @@ function CustomDragHandleMenu() {
                         key={`text-${color.value}`}
                         onClick={() => updateBlockColor("textColor", color.value)}
                       >
-                        <span
-                          className="custom-color-swatch"
-                          style={{
-                            color: isDefault ? "var(--text-primary)" : color.swatch,
-                            border: "none",
-                            backgroundColor: "transparent",
-                            fontWeight: 700,
-                          }}
-                        >
+                        <span className="custom-color-swatch" style={getColorSwatchStyle(color, "text")}>
                           A
                         </span>
                         <span>{color.label}</span>
                         {block?.props?.textColor === color.value && <CheckIcon className="custom-color-check" />}
                       </button>
-                    );
-                  })}
+                  ))}
                 </div>
               )}
 
               {supportsBackgroundColor && (
                 <div className="custom-color-column">
                   <div className="custom-color-label">Background</div>
-                  {colorOptions.map((color) => {
-                    const isDefault = color.value === "default";
-                    return (
+                  {colorOptions.map((color) => (
                       <button
                         className="custom-color-item"
                         type="button"
@@ -420,22 +715,13 @@ function CustomDragHandleMenu() {
                         key={`background-${color.value}`}
                         onClick={() => updateBlockColor("backgroundColor", color.value)}
                       >
-                        <span
-                          className="custom-color-swatch"
-                          style={{
-                            backgroundColor: isDefault ? "transparent" : `${color.swatch}26`,
-                            color: isDefault ? "var(--text-primary)" : color.swatch,
-                            border: isDefault ? "1px solid var(--border)" : `1px solid ${color.swatch}40`,
-                            fontWeight: 700,
-                          }}
-                        >
+                        <span className="custom-color-swatch" style={getColorSwatchStyle(color, "background")}>
                           A
                         </span>
                         <span>{color.label}</span>
                         {block?.props?.backgroundColor === color.value && <CheckIcon className="custom-color-check" />}
                       </button>
-                    );
-                  })}
+                  ))}
                 </div>
               )}
             </div>
