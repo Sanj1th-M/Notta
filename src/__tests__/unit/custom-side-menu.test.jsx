@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { createEvent, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 const mocks = vi.hoisted(() => ({
@@ -217,12 +217,24 @@ describe("CustomSideMenu — BlockNote 0.59.0 blockId integration", () => {
     await waitFor(() => expect(turnItems[0]).toHaveFocus());
 
     const sheetButtons = within(dialog).getAllByRole("button");
-    sheetButtons[sheetButtons.length - 1].focus();
-    await user.keyboard("{Tab}");
-    expect(sheetButtons[0]).toHaveFocus();
+    const firstSheetButton = sheetButtons[0];
+    const lastSheetButton = sheetButtons[sheetButtons.length - 1];
+    const documentKeydown = vi.fn();
+    document.addEventListener("keydown", documentKeydown);
 
-    await user.keyboard("{Shift>}{Tab}{/Shift}");
-    expect(sheetButtons[sheetButtons.length - 1]).toHaveFocus();
+    lastSheetButton.focus();
+    const tabEvent = createEvent.keyDown(lastSheetButton, { key: "Tab" });
+    fireEvent(lastSheetButton, tabEvent);
+    expect(tabEvent.defaultPrevented).toBe(true);
+    expect(firstSheetButton).toHaveFocus();
+    expect(documentKeydown).not.toHaveBeenCalled();
+
+    const reverseTabEvent = createEvent.keyDown(firstSheetButton, { key: "Tab", shiftKey: true });
+    fireEvent(firstSheetButton, reverseTabEvent);
+    expect(reverseTabEvent.defaultPrevented).toBe(true);
+    expect(lastSheetButton).toHaveFocus();
+    expect(documentKeydown).not.toHaveBeenCalled();
+    document.removeEventListener("keydown", documentKeydown);
 
     await user.click(within(dialog).getByRole("button", { name: "Back" }));
     await waitFor(() => expect(within(dialog).getByRole("button", { name: "Turn into" })).toHaveFocus());
