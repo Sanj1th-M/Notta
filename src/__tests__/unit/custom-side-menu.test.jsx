@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createEvent, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 const mocks = vi.hoisted(() => ({
@@ -223,15 +223,22 @@ describe("CustomSideMenu — BlockNote 0.59.0 blockId integration", () => {
     document.addEventListener("keydown", documentKeydown);
 
     lastSheetButton.focus();
-    const tabEvent = createEvent.keyDown(lastSheetButton, { key: "Tab" });
-    fireEvent(lastSheetButton, tabEvent);
-    expect(tabEvent.defaultPrevented).toBe(true);
+    const tabWasPrevented = fireEvent.keyDown(lastSheetButton, {
+      key: "Tab",
+      bubbles: true,
+      cancelable: true,
+    });
+    expect(tabWasPrevented).toBe(false);
     expect(firstSheetButton).toHaveFocus();
     expect(documentKeydown).not.toHaveBeenCalled();
 
-    const reverseTabEvent = createEvent.keyDown(firstSheetButton, { key: "Tab", shiftKey: true });
-    fireEvent(firstSheetButton, reverseTabEvent);
-    expect(reverseTabEvent.defaultPrevented).toBe(true);
+    const reverseTabWasPrevented = fireEvent.keyDown(firstSheetButton, {
+      key: "Tab",
+      shiftKey: true,
+      bubbles: true,
+      cancelable: true,
+    });
+    expect(reverseTabWasPrevented).toBe(false);
     expect(lastSheetButton).toHaveFocus();
     expect(documentKeydown).not.toHaveBeenCalled();
     document.removeEventListener("keydown", documentKeydown);
