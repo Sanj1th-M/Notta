@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 const mocks = vi.hoisted(() => ({
@@ -122,6 +122,36 @@ describe("CustomSideMenu — BlockNote 0.59.0 blockId integration", () => {
     rerender(<CustomSideMenu />);
     await user.click(screen.getByRole("button", { name: "Delete" }));
     expect(mocks.editor.removeBlocks).toHaveBeenCalledWith(["block-1", "block-2"]);
+  });
+
+  it("keeps keyboard focus inside the mobile sheet when changing views", async () => {
+    window.matchMedia = vi.fn().mockReturnValue({
+      matches: true,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    });
+    const user = userEvent.setup();
+    render(<CustomSideMenu />);
+
+    const dialog = screen.getByRole("dialog", { name: "Block options" });
+    const turnIntoButton = within(dialog).getByRole("button", { name: "Turn into" });
+    await waitFor(() => expect(turnIntoButton).toHaveFocus());
+
+    await user.click(turnIntoButton);
+    const turnMenu = screen.getByRole("menu");
+    const firstOption = within(turnMenu).getAllByRole("menuitem")[0];
+    const lastOption = within(turnMenu).getAllByRole("menuitem").at(-1);
+    await waitFor(() => expect(firstOption).toHaveFocus());
+
+    lastOption.focus();
+    await user.keyboard("{Tab}");
+    expect(firstOption).toHaveFocus();
+
+    await user.keyboard("{Shift>}{Tab}{/Shift}");
+    expect(lastOption).toHaveFocus();
+
+    await user.click(screen.getByRole("button", { name: "Back" }));
+    await waitFor(() => expect(within(dialog).getByRole("button", { name: "Turn into" })).toHaveFocus());
   });
 
   it("renders a scrollable bottom sheet on mobile and supports Turn into, Back, and Delete", async () => {
