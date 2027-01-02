@@ -223,7 +223,8 @@ describe("CustomSideMenu — BlockNote 0.59.0 blockId integration", () => {
     document.addEventListener("keydown", documentKeydown);
 
     lastSheetButton.focus();
-    const tabWasPrevented = fireEvent.keyDown(lastSheetButton, {
+    expect(lastSheetButton).toHaveFocus();
+    const tabWasPrevented = fireEvent.keyDown(dialog, {
       key: "Tab",
       bubbles: true,
       cancelable: true,
@@ -232,7 +233,8 @@ describe("CustomSideMenu — BlockNote 0.59.0 blockId integration", () => {
     expect(firstSheetButton).toHaveFocus();
     expect(documentKeydown).not.toHaveBeenCalled();
 
-    const reverseTabWasPrevented = fireEvent.keyDown(firstSheetButton, {
+    firstSheetButton.focus();
+    const reverseTabWasPrevented = fireEvent.keyDown(dialog, {
       key: "Tab",
       shiftKey: true,
       bubbles: true,
