@@ -275,19 +275,26 @@ function CustomDragHandleMenu() {
 
     // Mantine schedules its own initial-focus callback after opening the menu.
     // Queue this focus move from an effect so it runs after that callback.
+    let focusTimeoutId;
     const timeoutId = window.setTimeout(() => {
-      const sheet = menuRef.current;
-      const firstMenuItem = sheet?.querySelector(
-        '[role="menu"] [role="menuitem"]:not([disabled])'
-      );
-      const firstFocusable = firstMenuItem ?? sheet?.querySelector(
-        'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
-      );
+      // Run one more task later than Mantine's deferred initial-focus callback.
+      focusTimeoutId = window.setTimeout(() => {
+        const sheet = menuRef.current;
+        const firstMenuItem = sheet?.querySelector(
+          '[role="menu"] [role="menuitem"]:not([disabled])'
+        );
+        const firstFocusable = firstMenuItem ?? sheet?.querySelector(
+          'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        );
 
-      firstFocusable?.focus();
+        firstFocusable?.focus();
+      }, 0);
     }, 0);
 
-    return () => window.clearTimeout(timeoutId);
+    return () => {
+      window.clearTimeout(timeoutId);
+      window.clearTimeout(focusTimeoutId);
+    };
   }, [activeView, isMobile]);
   const hostRef = useRef(null);
   const turnIntoPanelRef = useRef(null);
