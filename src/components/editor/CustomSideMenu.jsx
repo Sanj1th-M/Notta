@@ -283,7 +283,10 @@ function CustomDragHandleMenu() {
         const firstMenuItem = sheet?.querySelector(
           '[role="menu"] [role="menuitem"]:not([disabled])'
         );
-        const firstFocusable = firstMenuItem ?? sheet?.querySelector(
+        const firstAction = sheet?.querySelector(
+          ".custom-sheet-body button:not([disabled])"
+        );
+        const firstFocusable = firstMenuItem ?? firstAction ?? sheet?.querySelector(
           'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
         );
 
