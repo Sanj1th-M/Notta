@@ -46,6 +46,54 @@ describe('App workspace — integration tests', () => {
     expect(stored.some((n) => n.name === 'Integration Note' && n.type === 'file')).toBe(true);
   });
 
+  it('prompts for a name when clicking New file on a folder instead of creating Untitled Note', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    const folderNode = screen.getByText('Getting Started').closest('.tree-node');
+    await user.click(within(folderNode).getByTitle('New file'));
+
+    expect(screen.getByRole('dialog', { name: /create new file/i })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^folder$/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Name')).toHaveAttribute('placeholder', 'e.g., Ideas, Notes, Tasks...');
+    expect(screen.queryByText('Untitled Note')).not.toBeInTheDocument();
+
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.queryByText('Untitled Note')).not.toBeInTheDocument();
+
+    await user.click(within(folderNode).getByTitle('New file'));
+    await user.type(screen.getByLabelText('Name'), 'Named Note');
+    await user.click(screen.getByRole('button', { name: /create file/i }));
+
+    expect(screen.getByRole('heading', { name: 'Named Note' })).toBeInTheDocument();
+    const stored = JSON.parse(localStorage.getItem('nottaa:workspace:local'));
+    expect(stored[0].children.some((n) => n.name === 'Named Note' && n.type === 'file')).toBe(true);
+    expect(stored[0].children.some((n) => n.name === 'Untitled Note')).toBe(false);
+  });
+
+  it('prompts for a name when clicking New folder on a folder instead of creating New Folder', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    const folderNode = screen.getByText('Getting Started').closest('.tree-node');
+    await user.click(within(folderNode).getByTitle('New folder'));
+
+    expect(screen.getByRole('dialog', { name: /create new folder/i })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^file$/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Name')).toHaveAttribute('placeholder', 'e.g., Personal, Work...');
+    expect(screen.queryByText('New Folder')).not.toBeInTheDocument();
+
+    await user.type(screen.getByLabelText('Name'), 'Projects');
+    await user.click(screen.getByRole('button', { name: /create folder/i }));
+
+    const stored = JSON.parse(localStorage.getItem('nottaa:workspace:local'));
+    expect(stored[0].children.some((n) => n.name === 'Projects' && n.type === 'folder')).toBe(true);
+    expect(stored[0].children.some((n) => n.name === 'New Folder')).toBe(false);
+  });
+
   it('saves editor changes and persists updated note content', async () => {
     const user = userEvent.setup();
     render(<App />);
@@ -60,9 +108,8 @@ describe('App workspace — integration tests', () => {
     expect(updatedFile.content).toBe('Updated content');
   });
 
-  it('renames a file inline and deletes it cleanly when confirmed', async () => {
+  it('renames a file inline and deletes it cleanly when confirmed in-app', async () => {
     const user = userEvent.setup();
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
     render(<App />);
 
     const noteNode = screen.getByText('To-do list').closest('.tree-node');
@@ -80,8 +127,36 @@ describe('App workspace — integration tests', () => {
     const renamedNode = within(sidebar).getByText('Sprint Checklist').closest('.tree-node');
     await user.click(within(renamedNode).getByTitle('Delete'));
 
+    const dialog = screen.getByRole('dialog', { name: /delete note/i });
+    expect(dialog).toHaveTextContent('Sprint Checklist');
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(within(sidebar).getByText('Sprint Checklist')).toBeInTheDocument();
+
+    await user.click(within(renamedNode).getByTitle('Delete'));
+    const confirmDialog = screen.getByRole('dialog', { name: /delete note/i });
+    await user.click(within(confirmDialog).getByRole('button', { name: 'Delete' }));
+
     expect(screen.queryByText('Sprint Checklist')).not.toBeInTheDocument();
     expect(screen.queryByTestId('mock-editor')).not.toBeInTheDocument();
+  });
+
+  it('deletes a non-empty folder via confirmation modal and closes any active note inside it', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(screen.getByText('Welcome'));
+    expect(screen.getByTestId('mock-editor')).toBeInTheDocument();
+
+    const folderNode = screen.getByText('Getting Started').closest('.tree-node');
+    await user.click(within(folderNode).getByTitle('Delete'));
+
+    const dialog = screen.getByRole('dialog', { name: /delete folder/i });
+    expect(dialog).toHaveTextContent(/all items inside this folder will also be deleted/i);
+    await user.click(within(dialog).getByRole('button', { name: 'Delete' }));
+
+    expect(screen.queryByText('Getting Started')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('mock-editor')).not.toBeInTheDocument();
+    expect(JSON.parse(localStorage.getItem('nottaa:workspace:local'))).toEqual([]);
   });
 
   it('toggles theme through SettingsModal and persists it to localStorage and DOM', async () => {

@@ -1,6 +1,6 @@
 export const generateId = () => crypto.randomUUID();
 
-const MAX_DEPTH = 20;
+export const MAX_DEPTH = 20;
 const MAX_ID_LENGTH = 128;
 const MAX_CONTENT_LENGTH = 1000000;
 
@@ -27,6 +27,18 @@ export function findNode(tree, id, depth = 0) {
     }
   }
   return null;
+}
+
+export function getNodeDepth(tree, id, depth = 0) {
+  if (depth > MAX_DEPTH) return -1;
+  for (const node of tree) {
+    if (node.id === id) return depth;
+    if (node.type === "folder" && node.children) {
+      const found = getNodeDepth(node.children, id, depth + 1);
+      if (found !== -1) return found;
+    }
+  }
+  return -1;
 }
 
 export function updateNode(tree, id, updater, depth = 0) {

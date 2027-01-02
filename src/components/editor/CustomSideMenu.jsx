@@ -8,33 +8,168 @@ import {
   useExtensionState,
 } from "@blocknote/react";
 import { SideMenuExtension } from "@blocknote/core/extensions";
-import {
-  FiCheck,
-  FiChevronRight,
-  FiDroplet,
-  FiRefreshCw,
-  FiTrash2,
-} from "react-icons/fi";
-import { MdCheckBox, MdFormatListBulleted, MdFormatListNumbered, MdTitle } from "react-icons/md";
-import { BiText } from "react-icons/bi";
-import { BsChatSquareQuote, BsCodeSlash } from "react-icons/bs";
+
+const svgBase = {
+  width: 16,
+  height: 16,
+  viewBox: "0 0 24 24",
+  fill: "none",
+  stroke: "currentColor",
+  strokeWidth: 2,
+  strokeLinecap: "round",
+  strokeLinejoin: "round",
+  "aria-hidden": true,
+};
+
+function RefreshIcon(props) {
+  return (
+    <svg {...svgBase} {...props}>
+      <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+      <path d="M3 3v5h5" />
+      <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+      <path d="M16 16h5v5" />
+    </svg>
+  );
+}
+
+function ChevronRightIcon(props) {
+  return (
+    <svg {...svgBase} {...props}>
+      <path d="m9 18 6-6-6-6" />
+    </svg>
+  );
+}
+
+function DropletIcon(props) {
+  return (
+    <svg {...svgBase} {...props}>
+      <path d="M12 2.69 5.66 9.03a7 7 0 1 0 9.9 0Z" />
+    </svg>
+  );
+}
+
+function TrashIcon(props) {
+  return (
+    <svg {...svgBase} {...props}>
+      <path d="M3 6h18" />
+      <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+      <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+      <path d="M10 11v6" />
+      <path d="M14 11v6" />
+    </svg>
+  );
+}
+
+function CheckIcon(props) {
+  return (
+    <svg {...svgBase} {...props}>
+      <path d="M20 6 9 17l-5-5" />
+    </svg>
+  );
+}
+
+function TextIcon(props) {
+  return (
+    <svg {...svgBase} {...props}>
+      <path d="M4 7V5h16v2" />
+      <path d="M12 5v14" />
+      <path d="M8 19h8" />
+    </svg>
+  );
+}
+
+function HeadingIcon(props) {
+  return (
+    <svg {...svgBase} {...props}>
+      <path d="M5 6h14" />
+      <path d="M12 6v13" />
+    </svg>
+  );
+}
+
+function BulletListIcon(props) {
+  return (
+    <svg {...svgBase} {...props}>
+      <circle cx="5" cy="7" r="1.2" fill="currentColor" stroke="none" />
+      <circle cx="5" cy="12" r="1.2" fill="currentColor" stroke="none" />
+      <circle cx="5" cy="17" r="1.2" fill="currentColor" stroke="none" />
+      <path d="M9 7h11" />
+      <path d="M9 12h11" />
+      <path d="M9 17h11" />
+    </svg>
+  );
+}
+
+function NumberedListIcon(props) {
+  return (
+    <svg {...svgBase} {...props}>
+      <path d="M4 6h1v4" />
+      <path d="M4 10h2" />
+      <path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1" />
+      <path d="M10 6h10" />
+      <path d="M10 12h10" />
+      <path d="M10 18h10" />
+    </svg>
+  );
+}
+
+function TodoListIcon(props) {
+  return (
+    <svg {...svgBase} {...props}>
+      <rect x="4" y="4" width="16" height="16" rx="2" />
+      <path d="m8.5 12 2.5 2.5 4.5-5" />
+    </svg>
+  );
+}
+
+function ToggleListIcon(props) {
+  return (
+    <svg {...svgBase} {...props}>
+      <path d="m5 8 4 4-4 4" />
+      <path d="M12 8h8" />
+      <path d="M12 12h8" />
+      <path d="M12 16h8" />
+    </svg>
+  );
+}
+
+function CodeIcon(props) {
+  return (
+    <svg {...svgBase} {...props}>
+      <path d="m8 8-4 4 4 4" />
+      <path d="m16 8 4 4-4 4" />
+      <path d="m14 5-4 14" />
+    </svg>
+  );
+}
+
+function QuoteIcon(props) {
+  return (
+    <svg {...svgBase} {...props}>
+      <path d="M6 11h4v4H6z" />
+      <path d="M14 11h4v4h-4z" />
+      <path d="M10 11V9a2 2 0 0 0-2-2" />
+      <path d="M18 11V9a2 2 0 0 0-2-2" />
+    </svg>
+  );
+}
 
 const blockTypes = [
-  { title: "Text", type: "paragraph", icon: BiText },
-  { title: "Heading 1", type: "heading", props: { level: 1, isToggleable: false }, icon: MdTitle },
-  { title: "Heading 2", type: "heading", props: { level: 2, isToggleable: false }, icon: MdTitle },
-  { title: "Heading 3", type: "heading", props: { level: 3, isToggleable: false }, icon: MdTitle },
-  { title: "Heading 4", type: "heading", props: { level: 4, isToggleable: false }, icon: MdTitle },
-  { title: "Bulleted List", type: "bulletListItem", icon: MdFormatListBulleted },
-  { title: "Numbered List", type: "numberedListItem", icon: MdFormatListNumbered },
-  { title: "To-do List", type: "checkListItem", icon: MdCheckBox },
-  { title: "Toggle List", type: "toggleListItem", icon: MdFormatListBulleted },
-  { title: "Code", type: "codeBlock", icon: BsCodeSlash },
-  { title: "Quote", type: "quote", icon: BsChatSquareQuote },
-  { title: "Toggle Heading 1", type: "heading", props: { level: 1, isToggleable: true }, icon: MdTitle },
-  { title: "Toggle Heading 2", type: "heading", props: { level: 2, isToggleable: true }, icon: MdTitle },
-  { title: "Toggle Heading 3", type: "heading", props: { level: 3, isToggleable: true }, icon: MdTitle },
-  { title: "Toggle Heading 4", type: "heading", props: { level: 4, isToggleable: true }, icon: MdTitle },
+  { title: "Text", type: "paragraph", icon: TextIcon },
+  { title: "Heading 1", type: "heading", props: { level: 1, isToggleable: false }, icon: HeadingIcon },
+  { title: "Heading 2", type: "heading", props: { level: 2, isToggleable: false }, icon: HeadingIcon },
+  { title: "Heading 3", type: "heading", props: { level: 3, isToggleable: false }, icon: HeadingIcon },
+  { title: "Heading 4", type: "heading", props: { level: 4, isToggleable: false }, icon: HeadingIcon },
+  { title: "Bulleted List", type: "bulletListItem", icon: BulletListIcon },
+  { title: "Numbered List", type: "numberedListItem", icon: NumberedListIcon },
+  { title: "To-do List", type: "checkListItem", icon: TodoListIcon },
+  { title: "Toggle List", type: "toggleListItem", icon: ToggleListIcon },
+  { title: "Code", type: "codeBlock", icon: CodeIcon },
+  { title: "Quote", type: "quote", icon: QuoteIcon },
+  { title: "Toggle Heading 1", type: "heading", props: { level: 1, isToggleable: true }, icon: HeadingIcon },
+  { title: "Toggle Heading 2", type: "heading", props: { level: 2, isToggleable: true }, icon: HeadingIcon },
+  { title: "Toggle Heading 3", type: "heading", props: { level: 3, isToggleable: true }, icon: HeadingIcon },
+  { title: "Toggle Heading 4", type: "heading", props: { level: 4, isToggleable: true }, icon: HeadingIcon },
 ];
 
 const colorOptions = [
@@ -50,17 +185,31 @@ const colorOptions = [
   { label: "Pink", value: "pink", swatch: "#db2777" },
 ];
 
-const dragMenuVersion = "menu-v4";
+const dragMenuVersion = "menu-v5";
 const turnIntoPanelId = "custom-drag-menu-turn-into";
 const colorPanelId = "custom-drag-menu-colours";
 const viewportMargin = 12;
 
+function blockSupportsProp(editor, block, propName) {
+  if (!block) return false;
+  const blockSchema = editor.schema?.blockSchema;
+  if (!blockSchema || !Object.hasOwn(blockSchema, block.type)) return true;
+  const propSchema = blockSchema[block.type]?.propSchema;
+  if (!propSchema) return true;
+  return Object.hasOwn(propSchema, propName);
+}
+
 function CustomDragHandleMenu() {
   const editor = useBlockNoteEditor();
-  const block = useExtensionState(SideMenuExtension, {
+  const blockId = useExtensionState(SideMenuExtension, {
     editor,
-    selector: (state) => state?.block,
+    selector: (state) => state?.blockId,
   });
+  const block = blockId ? editor.getBlock(blockId) : undefined;
+  const supportsTextColor = blockSupportsProp(editor, block, "textColor");
+  const supportsBackgroundColor = blockSupportsProp(editor, block, "backgroundColor");
+  const supportsAnyColor = supportsTextColor || supportsBackgroundColor;
+
   const [showTurnInto, setShowTurnInto] = useState(false);
   const [showColors, setShowColors] = useState(false);
   const [submenuOffset, setSubmenuOffset] = useState(0);
@@ -95,12 +244,24 @@ function CustomDragHandleMenu() {
     return () => window.removeEventListener("resize", updatePosition);
   }, [showTurnInto, showColors]);
 
+  const closeMenu = () => {
+    setShowTurnInto(false);
+    setShowColors(false);
+    menuRef.current?.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })
+    );
+  };
+
+  const getActiveBlock = () => (blockId ? editor.getBlock(blockId) : undefined);
+
   const updateBlockType = (blockType) => {
-    if (!block) return;
-    editor.updateBlock(block, {
+    const currentBlock = getActiveBlock();
+    if (!currentBlock) return;
+    editor.updateBlock(currentBlock.id, {
       type: blockType.type,
       ...(blockType.props ? { props: blockType.props } : {}),
     });
+    closeMenu();
     editor.focus();
   };
 
@@ -118,22 +279,26 @@ function CustomDragHandleMenu() {
   };
 
   const updateBlockColor = (propName, value) => {
-    if (!block) return;
-    editor.updateBlock(block, {
+    const currentBlock = getActiveBlock();
+    if (!currentBlock || !blockSupportsProp(editor, currentBlock, propName)) return;
+    editor.updateBlock(currentBlock.id, {
       props: {
         [propName]: value,
       },
     });
+    closeMenu();
     editor.focus();
   };
 
   const removeBlock = () => {
-    if (!block) return;
+    const currentBlock = getActiveBlock();
+    if (!currentBlock) return;
     const selectedBlocks = editor.getSelection()?.blocks;
-    const blocksToRemove = selectedBlocks?.some((selectedBlock) => selectedBlock.id === block.id)
-      ? selectedBlocks
-      : [block];
+    const blocksToRemove = selectedBlocks?.some((selectedBlock) => selectedBlock.id === currentBlock.id)
+      ? selectedBlocks.map((selectedBlock) => selectedBlock.id)
+      : [currentBlock.id];
 
+    closeMenu();
     editor.removeBlocks(blocksToRemove);
   };
 
@@ -150,10 +315,10 @@ function CustomDragHandleMenu() {
         }}
       >
         <span className="custom-drag-menu-label">
-          <FiRefreshCw className="custom-drag-menu-icon" />
+          <RefreshIcon className="custom-drag-menu-icon" />
           Turn into
         </span>
-        <FiChevronRight className={showTurnInto ? "custom-drag-menu-chevron open" : "custom-drag-menu-chevron"} />
+        <ChevronRightIcon className={showTurnInto ? "custom-drag-menu-chevron open" : "custom-drag-menu-chevron"} />
       </button>
 
       {showTurnInto && (
@@ -171,108 +336,116 @@ function CustomDragHandleMenu() {
                 className="custom-turn-item"
                 type="button"
                 role="menuitem"
-                key={blockType.type + (blockType.props?.level || "")}
+                key={`${blockType.type}-${blockType.props?.level ?? ""}-${blockType.props?.isToggleable ? "toggle" : "plain"}`}
                 onClick={() => updateBlockType(blockType)}
               >
                 <Icon className="custom-turn-icon" />
                 <span>{blockType.title}</span>
-                {isActiveBlockType(blockType) && <FiCheck className="custom-color-check" />}
+                {isActiveBlockType(blockType) && <CheckIcon className="custom-color-check" />}
               </button>
             );
           })}
         </div>
       )}
 
-      <button
-        className="custom-drag-menu-item"
-        type="button"
-        aria-expanded={showColors}
-        aria-controls={colorPanelId}
-        onClick={() => {
-          setShowColors((open) => !open);
-          setShowTurnInto(false);
-        }}
-      >
-        <span className="custom-drag-menu-label">
-          <FiDroplet className="custom-drag-menu-icon" />
-          Colour
-        </span>
-        <FiChevronRight className={showColors ? "custom-drag-menu-chevron open" : "custom-drag-menu-chevron"} />
-      </button>
+      {supportsAnyColor && (
+        <>
+          <button
+            className="custom-drag-menu-item"
+            type="button"
+            aria-expanded={showColors}
+            aria-controls={colorPanelId}
+            onClick={() => {
+              setShowColors((open) => !open);
+              setShowTurnInto(false);
+            }}
+          >
+            <span className="custom-drag-menu-label">
+              <DropletIcon className="custom-drag-menu-icon" />
+              Colour
+            </span>
+            <ChevronRightIcon className={showColors ? "custom-drag-menu-chevron open" : "custom-drag-menu-chevron"} />
+          </button>
 
-      {showColors && (
-        <div
-          className="custom-submenu-panel custom-color-panel"
-          id={colorPanelId}
-          role="menu"
-          ref={colorPanelRef}
-          style={{ "--submenu-offset-y": `${submenuOffset}px` }}
-        >
-          <div className="custom-color-column">
-            <div className="custom-color-label">Text</div>
-            {colorOptions.map((color) => {
-              const isDefault = color.value === "default";
-              return (
-                <button
-                  className="custom-color-item"
-                  type="button"
-                  role="menuitem"
-                  key={`text-${color.value}`}
-                  onClick={() => updateBlockColor("textColor", color.value)}
-                >
-                  <span
-                    className="custom-color-swatch"
-                    style={{
-                      color: isDefault ? "var(--text-primary)" : color.swatch,
-                      border: "none",
-                      backgroundColor: "transparent",
-                      fontWeight: 700,
-                    }}
-                  >
-                    A
-                  </span>
-                  <span>{color.label}</span>
-                  {block?.props?.textColor === color.value && <FiCheck className="custom-color-check" />}
-                </button>
-              );
-            })}
-          </div>
+          {showColors && (
+            <div
+              className="custom-submenu-panel custom-color-panel"
+              id={colorPanelId}
+              role="menu"
+              ref={colorPanelRef}
+              style={{ "--submenu-offset-y": `${submenuOffset}px` }}
+            >
+              {supportsTextColor && (
+                <div className="custom-color-column">
+                  <div className="custom-color-label">Text</div>
+                  {colorOptions.map((color) => {
+                    const isDefault = color.value === "default";
+                    return (
+                      <button
+                        className="custom-color-item"
+                        type="button"
+                        role="menuitem"
+                        key={`text-${color.value}`}
+                        onClick={() => updateBlockColor("textColor", color.value)}
+                      >
+                        <span
+                          className="custom-color-swatch"
+                          style={{
+                            color: isDefault ? "var(--text-primary)" : color.swatch,
+                            border: "none",
+                            backgroundColor: "transparent",
+                            fontWeight: 700,
+                          }}
+                        >
+                          A
+                        </span>
+                        <span>{color.label}</span>
+                        {block?.props?.textColor === color.value && <CheckIcon className="custom-color-check" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
 
-          <div className="custom-color-column">
-            <div className="custom-color-label">Background</div>
-            {colorOptions.map((color) => {
-              const isDefault = color.value === "default";
-              return (
-                <button
-                  className="custom-color-item"
-                  type="button"
-                  role="menuitem"
-                  key={`background-${color.value}`}
-                  onClick={() => updateBlockColor("backgroundColor", color.value)}
-                >
-                  <span
-                    className="custom-color-swatch"
-                    style={{
-                      backgroundColor: "transparent",
-                      color: isDefault ? "var(--text-primary)" : color.swatch,
-                      border: "none",
-                      fontWeight: 700,
-                    }}
-                  >
-                    A
-                  </span>
-                  <span>{color.label}</span>
-                  {block?.props?.backgroundColor === color.value && <FiCheck className="custom-color-check" />}
-                </button>
-              );
-            })}
-          </div>
-        </div>
+              {supportsBackgroundColor && (
+                <div className="custom-color-column">
+                  <div className="custom-color-label">Background</div>
+                  {colorOptions.map((color) => {
+                    const isDefault = color.value === "default";
+                    return (
+                      <button
+                        className="custom-color-item"
+                        type="button"
+                        role="menuitem"
+                        key={`background-${color.value}`}
+                        onClick={() => updateBlockColor("backgroundColor", color.value)}
+                      >
+                        <span
+                          className="custom-color-swatch"
+                          style={{
+                            backgroundColor: isDefault ? "transparent" : `${color.swatch}26`,
+                            color: isDefault ? "var(--text-primary)" : color.swatch,
+                            border: isDefault ? "1px solid var(--border)" : `1px solid ${color.swatch}40`,
+                            fontWeight: 700,
+                          }}
+                        >
+                          A
+                        </span>
+                        <span>{color.label}</span>
+                        {block?.props?.backgroundColor === color.value && <CheckIcon className="custom-color-check" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+        </>
       )}
 
       <button className="custom-drag-menu-item" type="button" onClick={removeBlock}>
         <span className="custom-drag-menu-label">
-          <FiTrash2 className="custom-drag-menu-icon" />
+          <TrashIcon className="custom-drag-menu-icon" />
           Delete
         </span>
       </button>

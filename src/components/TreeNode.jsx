@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { MAX_DEPTH } from "../utils";
 import Icon from "./Icon";
 import InlineInput from "./InlineInput";
 
@@ -6,6 +7,7 @@ export default function TreeNode({ node, depth, selectedId, onSelect, onUpdate, 
   const [renaming, setRenaming] = useState(false);
   const isSelected = selectedId === node.id;
   const isFolder = node.type === "folder";
+  const atMaxDepth = depth >= MAX_DEPTH;
 
   const indent = depth * 12;
 
@@ -48,12 +50,12 @@ export default function TreeNode({ node, depth, selectedId, onSelect, onUpdate, 
           <span className="tree-node-actions">
             {isFolder && (
               <>
-                <button type="button" title="New file" aria-label="New file" onClick={(e) => { e.stopPropagation(); onAddFile(node.id); }} className="action-btn"><Icon name="fileText" size={12} /></button>
-                <button type="button" title="New folder" aria-label="New folder" onClick={(e) => { e.stopPropagation(); onAddFolder(node.id); }} className="action-btn"><Icon name="folder" size={12} /></button>
+                <button type="button" disabled={atMaxDepth} title={atMaxDepth ? "Maximum folder depth reached" : "New file"} aria-label="New file" onClick={(e) => { e.stopPropagation(); if (!atMaxDepth) onAddFile(node.id); }} className="action-btn"><Icon name="fileText" size={12} /></button>
+                <button type="button" disabled={atMaxDepth} title={atMaxDepth ? "Maximum folder depth reached" : "New folder"} aria-label="New folder" onClick={(e) => { e.stopPropagation(); if (!atMaxDepth) onAddFolder(node.id); }} className="action-btn"><Icon name="folder" size={12} /></button>
               </>
             )}
             <button type="button" title="Rename" aria-label="Rename" onClick={(e) => { e.stopPropagation(); setRenaming(true); }} className="action-btn"><Icon name="edit" size={12} /></button>
-            <button type="button" title="Delete" aria-label="Delete" onClick={(e) => { e.stopPropagation(); if (window.confirm(`Are you sure you want to delete "${node.name}"?`)) onDelete(node.id); }} className="action-btn btn-danger"><Icon name="trash" size={12} /></button>
+            <button type="button" title="Delete" aria-label="Delete" onClick={(e) => { e.stopPropagation(); onDelete(node.id); }} className="action-btn btn-danger"><Icon name="trash" size={12} /></button>
           </span>
         )}
       </div>

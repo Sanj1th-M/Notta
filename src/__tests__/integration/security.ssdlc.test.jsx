@@ -25,6 +25,23 @@ describe('SSDLC security regression tests', () => {
     expect(document.querySelector('img[src="x"]')).toBeNull();
   });
 
+  it('escapes XSS payloads in the delete confirmation modal', async () => {
+    const user = userEvent.setup();
+    const xssPayload = '<img src=x onerror="window.__xssDelete=true" />';
+    localStorage.setItem(
+      'nottaa:workspace:local',
+      JSON.stringify([{ id: 'xss-del', type: 'file', name: xssPayload, content: '' }])
+    );
+
+    render(<App />);
+    await user.click(screen.getByTitle('Delete'));
+
+    const dialog = screen.getByRole('dialog', { name: /delete note/i });
+    expect(dialog).toHaveTextContent(xssPayload);
+    expect(window.__xssDelete).toBeUndefined();
+    expect(document.querySelector('img[src="x"]')).toBeNull();
+  });
+
   it('ignores invalid theme values stored in localStorage', () => {
     localStorage.setItem('theme', 'dark-theme"><script>alert(1)</script>');
 
