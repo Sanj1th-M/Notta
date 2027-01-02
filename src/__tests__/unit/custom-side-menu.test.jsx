@@ -216,7 +216,7 @@ describe("CustomSideMenu — BlockNote 0.59.0 blockId integration", () => {
     const turnItems = within(turnMenu).getAllByRole("menuitem");
     await waitFor(() => expect(turnItems[0]).toHaveFocus());
 
-    const sheetButtons = within(dialog).getAllByRole("button");
+    const sheetButtons = Array.from(dialog.querySelectorAll("button:not([disabled])"));
     const firstSheetButton = sheetButtons[0];
     const lastSheetButton = sheetButtons[sheetButtons.length - 1];
     const documentKeydown = vi.fn();
