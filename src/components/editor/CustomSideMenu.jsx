@@ -267,7 +267,28 @@ function CustomDragHandleMenu() {
   const [showTurnInto, setShowTurnInto] = useState(false);
   const [showColors, setShowColors] = useState(false);
   const [submenuOffset, setSubmenuOffset] = useState(0);
+  const activeView = showTurnInto ? "turn" : showColors ? "color" : "root";
   const menuRef = useRef(null);
+
+  useEffect(() => {
+    if (!isMobile) return undefined;
+
+    // Mantine schedules its own initial-focus callback after opening the menu.
+    // Queue this focus move from an effect so it runs after that callback.
+    const timeoutId = window.setTimeout(() => {
+      const sheet = menuRef.current;
+      const firstMenuItem = sheet?.querySelector(
+        '[role="menu"] [role="menuitem"]:not([disabled])'
+      );
+      const firstFocusable = firstMenuItem ?? sheet?.querySelector(
+        'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      );
+
+      firstFocusable?.focus();
+    }, 0);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [activeView, isMobile]);
   const hostRef = useRef(null);
   const turnIntoPanelRef = useRef(null);
   const colorPanelRef = useRef(null);
@@ -360,7 +381,6 @@ function CustomDragHandleMenu() {
     const stopPropagation = (event) => {
       event.stopPropagation();
     };
-    const activeView = showTurnInto ? "turn" : showColors ? "color" : "root";
     const sheetTitle = activeView === "turn" ? "Turn into" : activeView === "color" ? "Colour" : "Block options";
 
     return (
@@ -393,6 +413,36 @@ function CustomDragHandleMenu() {
               aria-modal="true"
               aria-label={sheetTitle}
               ref={menuRef}
+              onKeyDown={(event) => {
+                if (event.key !== "Tab") return;
+
+                // Mantine's document-level handler otherwise cancels Tab because
+                // the portaled sheet is outside its dropdown.
+                event.stopPropagation();
+
+                const focusable = Array.from(
+                  event.currentTarget.querySelectorAll(
+                    'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+                  )
+                ).filter((element) => element.getAttribute("aria-hidden") !== "true");
+
+                if (focusable.length === 0) {
+                  event.preventDefault();
+                  return;
+                }
+
+                const first = focusable[0];
+                const last = focusable[focusable.length - 1];
+                const activeElement = document.activeElement;
+
+                if (event.shiftKey && (activeElement === first || !event.currentTarget.contains(activeElement))) {
+                  event.preventDefault();
+                  last.focus();
+                } else if (!event.shiftKey && (activeElement === last || !event.currentTarget.contains(activeElement))) {
+                  event.preventDefault();
+                  first.focus();
+                }
+              }}
             >
               <div className="custom-sheet-handle" aria-hidden="true" />
               <div className="custom-sheet-header">
