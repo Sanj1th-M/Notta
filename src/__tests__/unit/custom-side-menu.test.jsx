@@ -206,12 +206,13 @@ describe("CustomSideMenu — BlockNote 0.59.0 blockId integration", () => {
     const turnItems = within(turnMenu).getAllByRole("menuitem");
     await waitFor(() => expect(turnItems[0]).toHaveFocus());
 
-    turnItems[turnItems.length - 1].focus();
+    const sheetButtons = within(dialog).getAllByRole("button");
+    sheetButtons[sheetButtons.length - 1].focus();
     await user.keyboard("{Tab}");
-    expect(turnItems[0]).toHaveFocus();
+    expect(sheetButtons[0]).toHaveFocus();
 
     await user.keyboard("{Shift>}{Tab}{/Shift}");
-    expect(turnItems[turnItems.length - 1]).toHaveFocus();
+    expect(sheetButtons[sheetButtons.length - 1]).toHaveFocus();
 
     await user.click(within(dialog).getByRole("button", { name: "Back" }));
     await waitFor(() => expect(within(dialog).getByRole("button", { name: "Turn into" })).toHaveFocus());
