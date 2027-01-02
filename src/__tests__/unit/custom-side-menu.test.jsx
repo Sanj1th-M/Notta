@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 const mocks = vi.hoisted(() => ({
   sideMenuState: { blockId: "block-1" },
+  useRealMenuWrapper: false,
   editor: {
     schema: {
       blockSchema: {
@@ -24,19 +25,31 @@ vi.mock("@blocknote/core/extensions", () => ({
   SideMenuExtension: { key: "sideMenu" },
 }));
 
-vi.mock("@blocknote/react", () => ({
-  SideMenuController: ({ sideMenu }) => sideMenu({}),
-  SideMenu: ({ children }) => <div>{children}</div>,
-  DragHandleButton: ({ dragHandleMenu }) => dragHandleMenu(),
-  DragHandleMenu: ({ children }) => <div data-testid="drag-menu">{children}</div>,
-  useBlockNoteEditor: () => mocks.editor,
-  useExtensionState: (_ext, { selector }) => selector(mocks.sideMenuState),
-}));
+vi.mock("@blocknote/react", async (importOriginal) => {
+  const actual = await importOriginal();
+  return {
+    ...actual,
+    SideMenuController: ({ sideMenu }) => sideMenu({}),
+    SideMenu: ({ children }) => <div>{children}</div>,
+    DragHandleButton: ({ dragHandleMenu }) => dragHandleMenu(),
+    DragHandleMenu: ({ children }) =>
+      mocks.useRealMenuWrapper ? (
+        <actual.DragHandleMenu>{children}</actual.DragHandleMenu>
+      ) : (
+        <div data-testid="drag-menu">{children}</div>
+      ),
+    useBlockNoteEditor: () => mocks.editor,
+    useExtensionState: (_ext, { selector }) => selector(mocks.sideMenuState),
+  };
+});
 
+import { ComponentsContext } from "@blocknote/react";
+import { MantineProvider, Menu as MantineMenu } from "@mantine/core";
 import { CustomSideMenu } from "../../components/editor/CustomSideMenu";
 
 describe("CustomSideMenu — BlockNote 0.59.0 blockId integration", () => {
   beforeEach(() => {
+    mocks.useRealMenuWrapper = false;
     window.matchMedia = vi.fn().mockReturnValue({
       matches: false,
       addEventListener: vi.fn(),
@@ -152,4 +165,63 @@ describe("CustomSideMenu — BlockNote 0.59.0 blockId integration", () => {
     await user.click(screen.getByRole("button", { name: "Delete" }));
     expect(mocks.editor.removeBlocks).toHaveBeenCalledWith(["block-1"]);
   });
+
+  it("keeps keyboard focus inside the mobile sheet with the real BlockNote menu wrapper", async () => {
+    mocks.useRealMenuWrapper = true;
+    window.matchMedia = vi.fn().mockReturnValue({
+      matches: true,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    });
+    const user = userEvent.setup();
+    const components = {
+      Generic: {
+        Menu: {
+          Dropdown: ({ children, ...props }) => (
+            <MantineMenu.Dropdown {...props}>{children}</MantineMenu.Dropdown>
+          ),
+        },
+      },
+    };
+
+    render(
+      <MantineProvider>
+        <ComponentsContext.Provider value={components}>
+          <MantineMenu opened>
+            <MantineMenu.Target>
+              <button type="button">Menu trigger</button>
+            </MantineMenu.Target>
+            <CustomSideMenu />
+          </MantineMenu>
+        </ComponentsContext.Provider>
+      </MantineProvider>
+    );
+
+    const dialog = screen.getByRole("dialog", { name: "Block options" });
+    expect(document.querySelector(".bn-drag-handle-menu")).toBeInTheDocument();
+    await waitFor(() => expect(within(dialog).getByRole("button", { name: "Turn into" })).toHaveFocus());
+
+    await user.click(within(dialog).getByRole("button", { name: "Turn into" }));
+    const turnMenu = within(dialog).getByRole("menu");
+    const turnItems = within(turnMenu).getAllByRole("menuitem");
+    await waitFor(() => expect(turnItems[0]).toHaveFocus());
+
+    turnItems[turnItems.length - 1].focus();
+    await user.keyboard("{Tab}");
+    expect(turnItems[0]).toHaveFocus();
+
+    await user.keyboard("{Shift>}{Tab}{/Shift}");
+    expect(turnItems[turnItems.length - 1]).toHaveFocus();
+
+    await user.click(within(dialog).getByRole("button", { name: "Back" }));
+    await waitFor(() => expect(within(dialog).getByRole("button", { name: "Turn into" })).toHaveFocus());
+
+    await user.click(within(dialog).getByRole("button", { name: "Colour" }));
+    const colorMenu = within(dialog).getByRole("menu");
+    await waitFor(() => expect(within(colorMenu).getAllByRole("menuitem")[0]).toHaveFocus());
+
+    await user.click(within(dialog).getByRole("button", { name: "Back" }));
+    await waitFor(() => expect(within(dialog).getByRole("button", { name: "Turn into" })).toHaveFocus());
+  });
+
 });
